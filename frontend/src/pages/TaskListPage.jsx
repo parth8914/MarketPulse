@@ -6,13 +6,14 @@ const STATUSES = ["Pending", "In Progress", "Completed", "Cancelled"];
 export default function TaskListPage() {
   const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
+  const [assignees, setAssignees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", assignedTo: user?.id || "", dueDate: "", company: "", lead: "" });
   const load = useCallback(async () => {
     setLoading(true);
-    try { const response = await apiRequest("/api/tasks?limit=100"); setTasks(response.data.items || []); setError(""); }
+    try { const [response, users] = await Promise.all([apiRequest("/api/tasks?limit=100"), apiRequest("/api/tasks/assignees")]); setTasks(response.data.items || []); setAssignees(users.data.users || []); setError(""); }
     catch (err) { setError(err.message); }
     finally { setLoading(false); }
   }, []);
@@ -45,7 +46,7 @@ export default function TaskListPage() {
     <section className="panel task-create-panel"><h2>Create a task</h2>
       <form className="task-form" onSubmit={createTask}>
         <label>Title<input required minLength="3" maxLength="180" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Follow up with potential customer"/></label>
-        <label>Assigned user ID<input required value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })} placeholder="User ID"/></label>
+        <label>Assign to<select required value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}><option value="">Select an assignee</option>{assignees.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.role}</option>)}</select></label>
         <label>Due date<input required type="datetime-local" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })}/></label>
         <label>Description<textarea rows="2" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength="3000"/></label>
         <div className="task-form-links"><label>Company ID (optional)<input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })}/></label><label>Lead ID (optional)<input value={form.lead} onChange={(e) => setForm({ ...form, lead: e.target.value })}/></label></div>
