@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–6 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–8 have been implemented on feature branches. Implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -530,3 +530,12 @@ This document is based on the supplied **MarketPulse — AI-Powered B2B Sales & 
 - Campaign dates use UTC calendar dates. Active requires the current UTC date inside the range; Completed requires the end date to have passed.
 - Conversion attribution is explicit: only a Converted Lead for a member company, created after membership and inside the campaign date range, may be attributed. One company conversion is counted per campaign; the same company can be attributed to multiple campaigns.
 - See docs/marketing-campaigns.md for endpoint contracts and reporting definitions.
+
+
+## Implemented Phase 8 decisions — Analytics Dashboard
+
+- Analytics are database-derived using bounded MongoDB aggregation pipelines; no sample or hardcoded metric values are returned.
+- KPI formulas, lead cohort semantics, campaign overlap, high-intent threshold, and timezone-aware date window behavior are defined in `docs/analytics-dashboard.md`.
+- Admin receives global sales and marketing analytics; Sales Managers receive team-scoped sales/company analytics; Sales Representatives receive their own assigned records; Marketing Managers receive global company/intent/campaign analytics but no sales pipeline data.
+- Date filters are local calendar dates interpreted in an IANA timezone and converted to UTC boundaries; the end date is inclusive. Lead cohorts are capped at 731 calendar days.
+- Aggregations have a 5-second max execution time, bounded chart result sets, and supporting compound indexes.

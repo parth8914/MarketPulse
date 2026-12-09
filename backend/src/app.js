@@ -11,6 +11,7 @@ import contactRoutes from "./routes/contacts.routes.js";
 import leadRoutes from "./routes/leads.routes.js";
 import activityRoutes from "./routes/activities.routes.js";
 import campaignRoutes from "./routes/campaigns.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
 import { notFoundHandler } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 export function createApp({allowedOrigins=[]}={}) {
@@ -19,6 +20,6 @@ export function createApp({allowedOrigins=[]}={}) {
  const trackingCors=cors({origin:true,credentials:false,methods:["POST","OPTIONS"],allowedHeaders:["Content-Type","Accept"]});
  app.use((req,res,next)=>req.path.startsWith("/api/activities/tracking/")?trackingCors(req,res,next):appCors(req,res,next));
  app.use(express.json({limit:"1mb"}));app.use(express.urlencoded({extended:false,limit:"1mb"}));app.use(cookieParser());if(process.env.NODE_ENV!=="test")app.use(morgan("dev"));
- app.use("/api/health",healthRoutes);app.use("/api/auth",authRoutes);app.use("/api/users",userRoutes);app.use("/api/companies",companyRoutes);app.use("/api/contacts",contactRoutes);app.use("/api/leads",leadRoutes);app.use("/api/activities",activityRoutes);app.use("/api/campaigns",campaignRoutes);
+ app.use("/api/health",healthRoutes);app.use("/api/auth",authRoutes);app.use("/api/users",userRoutes);app.use("/api/companies",companyRoutes);app.use("/api/contacts",contactRoutes);app.use("/api/leads",leadRoutes);app.use("/api/activities",activityRoutes);app.use("/api/campaigns",campaignRoutes);app.use("/api/analytics",analyticsRoutes);
  app.use(notFoundHandler);app.use(errorHandler);return app;
 }

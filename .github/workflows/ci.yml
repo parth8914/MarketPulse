@@ -2,7 +2,7 @@ name: MarketPulse CI
 
 on:
   pull_request:
-    branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management", "feature/phase-5-website-activity-tracking", "feature/phase-6-buying-intent-scoring", "feature/phase-7-marketing-campaigns"]
+    branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management", "feature/phase-5-website-activity-tracking", "feature/phase-6-buying-intent-scoring", "feature/phase-7-marketing-campaigns", "feature/phase-8-analytics-dashboard"]
   push:
     branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management", "feature/phase-5-website-activity-tracking", "feature/phase-6-buying-intent-scoring", "feature/phase-7-marketing-campaigns"]
 
