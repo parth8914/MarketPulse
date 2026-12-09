@@ -14,6 +14,7 @@ const taskSchema = new mongoose.Schema({
   completedAt: { type: Date, default: null },
   cancelledAt: { type: Date, default: null },
   dueSoonReminderFor: { type: Date, default: null },
+  assignmentVersion: { type: Number, min: 0, default: 0 },
   isArchived: { type: Boolean, default: false, index: true }
 }, { timestamps: true, optimisticConcurrency: true });
 taskSchema.index({ assignedTo: 1, isArchived: 1, dueDate: 1, status: 1 });
