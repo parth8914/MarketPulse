@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-> **Documentation status:** This is a proposed/reference architecture based on the MarketPulse project requirements. The repository was inspected before this document was written and contained only a small `README1` file; no application source code was available to verify implementation details. Treat component names and design choices below as recommendations until confirmed against code.
+**Implementation status:** Phases 1–3 have been scaffolded in the repository. Sections describing later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -150,14 +150,14 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 **Main components:** CompanyListPage, CompanyDetailsPage, CompanyForm, CompanyFilters, CompanyTable, company routes/controller/service, Company model.
 
-**Company fields:**
+**Company fields (implemented in backend/src/models/Company.js):**
 - Company name and website
 - Industry and location
 - Employee count and annual revenue
 - Company size: Small, Medium, Large
 - Status: Prospect, Customer, Inactive
-- Backend-calculated intent score
-- Creation and update timestamps
+- Backend-calculated intent score (0–100) and intent level (Low, Medium, High); company CRUD never accepts score writes
+- createdBy, assignedTo, archive metadata, and Mongoose creation/update timestamps
 
 **API baseline:**
 - `GET /api/companies` — list, search, filter, sort, paginate
@@ -170,7 +170,7 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 **Relationships:** Companies are referenced by Contacts, Leads, Activities, and CampaignAccounts. Add indexes for frequently filtered or sorted fields such as name, industry, location, size, status, and intent score. Avoid loading all related records on the company list endpoint.
 
-**Controls:** Validate ObjectIds, enum values, and numeric ranges. Do not allow clients to set authoritative intent scores. Consider archival when deleting a company would break historical records.
+**Controls:** Validate ObjectIds, enum values, and numeric ranges. Do not allow clients to set authoritative intent scores. DELETE is a soft archive (isArchived, archivedAt, archivedBy) and does not cascade or physically delete company records. Admins have global access; Sales Managers are scoped to themselves and direct reports via the trusted User.manager reference; Sales Representatives are scoped to assignedTo; Marketing Managers have read-only access to non-archived companies. Search and sort fields are allowlisted and list endpoints are server-paginated. See docs/companies.md.
 
 ### Module 3 — Contact and Lead Management
 
@@ -534,3 +534,13 @@ The supplied requirements do not specify the exact JWT storage/transport and ref
 ## 10. Requirements reference
 
 This document is based on the supplied **MarketPulse — AI-Powered B2B Sales & Marketing Intelligence Platform** project brief. It describes the requested MERN stack, eight functional modules, roles, collections, initial REST endpoints, security requirements, testing expectations, and educational-project scope. It should be revised as the implementation evolves.
+
+
+## 11. Implemented Phase 3 decisions
+
+- Company ownership is represented by createdBy and assignedTo; User.manager is the trusted direct-report relationship used for Sales Manager scope.
+- Team membership is not accepted from public registration or profile update. Until the dedicated user/team administration screen exists, an administrator must populate the manager reference through a trusted database/admin workflow.
+- Admins must assign newly created companies to an active Sales Manager or Sales Representative. Sales Managers can assign only to active direct reports. Sales Representatives create records assigned to themselves and cannot reassign or archive.
+- Marketing Managers can read the company directory for audience research but cannot mutate or archive company records.
+- Company DELETE is a soft archive. No cascade is performed because future Contacts, Leads, Activities, and CampaignAccounts may reference the company.
+- Company CRUD initializes intent score to zero and intent level to Low. The future Activity/Scoring module is the only intended writer of those fields.
