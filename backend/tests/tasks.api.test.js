@@ -19,6 +19,13 @@ test("task and notification APIs require an authenticated session", async () => 
 });
 
 test("task due-state helper marks only unfinished past-due tasks as overdue", async () => {
+  process.env.NODE_ENV = "test";
+  process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/marketpulse_api_test";
+  process.env.CLIENT_ORIGIN = "http://localhost:5173";
+  process.env.JWT_SECRET = "test-only-secret-that-is-long-enough-for-hs256";
+  process.env.JWT_TTL_SECONDS = "3600";
+  process.env.JWT_ISSUER = "marketpulse-api";
+  process.env.JWT_AUDIENCE = "marketpulse-web";
   const { isTaskOverdue } = await import("../src/services/task.service.js");
   const now = new Date("2026-12-15T12:00:00.000Z");
   assert.equal(isTaskOverdue({ status: "Pending", dueDate: new Date("2026-12-15T11:59:00.000Z") }, now), true);
