@@ -5,7 +5,7 @@ export const COMPANY_STATUSES = ["Prospect", "Customer", "Inactive"];
 const companySchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 160 },
   website: { type: String, trim: true, maxlength: 2048, default: null },
-  websiteTrackingKeyHash: { type: String, select: false, default: null },
+  websiteTrackingKeyHash: { type: String, select: false, default: null, index: true },
   websiteTrackingKeyRotatedAt: { type: Date, default: null },
   industry: { type: String, required: true, trim: true, maxlength: 100 },
   location: { type: String, required: true, trim: true, maxlength: 160 },
