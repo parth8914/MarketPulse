@@ -28,9 +28,9 @@ async function findScopedCompany(id, user) {
   return company;
 }
 function escapeRegex(value) {
-  const special = ".*+?^" + "$" + "{}()|[]\\\\";
-  return [...value].map((char) => special.includes(char) ? "\\\\" + char : char).join("");
-}");
+  const slash = String.fromCharCode(92);
+  const special = ".*+?^" + "$" + "{}()|[]";
+  return [...value].map((char) => special.includes(char) || char === slash ? slash + char : char).join("");
 }
 function validateAssignmentRole(target) {
   if (!target || !target.isActive || !["Sales Representative", "Sales Manager"].includes(target.role)) {
