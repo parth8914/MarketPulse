@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { authenticate, requireCsrf } from "../middleware/authenticate.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { listContactsController,createContactController,getContactController,updateContactController,archiveContactController } from "../controllers/contacts.controller.js";
+const router=Router();router.use(authenticate);
+router.get("/",asyncHandler(listContactsController));
+router.post("/",requireCsrf,asyncHandler(createContactController));
+router.get("/:id",asyncHandler(getContactController));
+router.put("/:id",requireCsrf,asyncHandler(updateContactController));
+router.delete("/:id",requireCsrf,asyncHandler(archiveContactController));
+export default router;

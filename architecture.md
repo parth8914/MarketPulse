@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–3 have been scaffolded in the repository. Sections describing later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–4 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -174,27 +174,21 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 ### Module 3 — Contact and Lead Management
 
-**Purpose:** Maintain people associated with companies and sales opportunities progressing through the lead pipeline.
+**Implementation status:** Implemented on feature/phase-4-contact-lead-management. See [docs/contacts-leads.md](./docs/contacts-leads.md).
 
-**Main components:** ContactList, ContactForm, CompanyContacts panel, LeadList, LeadDetails, LeadForm, assignment and status controls; Contact and Lead models; contact/lead routes, controllers, and services.
+**Models:** Contact and Lead use Mongoose references to Company and User. Contact has first/last name, email, phone, designation, company, assignedTo, createdBy, soft-archive metadata and timestamps. Lead has opportunity name, required company, optional contact, contact details, stage, assignedTo, createdBy, estimated value, expected close date, notes, embedded history, soft-archive metadata and timestamps.
 
-**Contact data:** First name, last name, email, phone, designation, company reference, timestamps.
+**Services:** CRM access service validates company visibility and active sales assignees; Contact service implements CRUD and archival; Lead service implements CRUD, assignment, transition and history workflows. Controllers remain thin and routes require the existing session and CSRF middleware for mutations.
 
-**Lead data:** Company reference, optional contact reference, assigned sales-representative reference, status, notes/interactions, follow-up information, and timestamps. An estimated opportunity value may be included for pipeline reporting.
+**Lead stages:** New → Contacted → Qualified → Proposal → Negotiation → Converted. Any open stage may instead transition to Lost. Converted and Lost are terminal. Lead creation always starts at New; clients cannot submit stage or history.
 
-**Lead stages:** New, Contacted, Qualified, Proposal, Negotiation, Converted, Lost.
+**Role scope:** Admin has global access. Sales Managers access records assigned to themselves or active direct reports using User.manager. Sales Representatives access records assigned to themselves. Marketing Managers do not receive Contact or Lead access in this sales workflow. Server-side list and detail queries enforce scope; frontend visibility is not an authorization boundary.
 
-**Request flow:**
-1. User loads contacts associated with a company.
-2. Server validates the company reference and caller's access.
-3. A lead is created with a valid company, optional contact, and permitted assignee.
-4. Assignment and status updates are validated and persisted by the lead service.
-5. Relevant assignment/status events can trigger notifications and follow-up tasks.
-6. Sales representatives see assigned leads; Sales Managers see team leads; Admin access follows the application policy.
+**Relationship integrity:** New contacts/leads require an active company within the caller's scope. A lead contact must be active and belong to the same company and its assignment must be within the caller's permitted sales scope. Company/contact relationships cannot be changed through ordinary update endpoints. Assignees must be active Sales Managers or Sales Representatives and must be within the caller's permitted scope.
 
-**API baseline:** `GET/POST /api/contacts`, `GET/POST /api/leads`, and `PUT /api/leads/:id`. Contact update/delete and lead detail/assignment/history endpoints are likely extensions.
+**History and retention:** Lead creation, field updates, assignment, stage transitions and archival append history events with actor and timestamp. Lead uses Mongoose optimistic concurrency; concurrent conflicting writes return 409. Contacts and Leads are soft archived; no cascade or physical delete is performed.
 
-**Controls:** Validate referenced records, ensure assignees are eligible active users, enforce permitted status values, scope records by role/team, and preserve status-change history where auditability is needed.
+**UI:** ContactsPage supports list, search, create, edit and archive. LeadPipelinePage presents the seven stage columns and supports create, stage progression and marking Lost. LeadDetailsPage supports editable opportunity details, assignment controls and history display.
 
 ### Module 4 — Website Activity and Visitor Tracking
 

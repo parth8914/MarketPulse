@@ -1,0 +1,28 @@
+name: MarketPulse CI
+
+on:
+  pull_request:
+    branches: ["main", "feature/phase-3-company-management"]
+  push:
+    branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management"]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend and frontend dependencies
+        run: npm run install:all
+      - name: Run backend and frontend tests
+        run: npm test
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/marketpulse_ci
+          CLIENT_ORIGIN: http://localhost:5173
+          JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
+      - name: Build frontend
+        run: npm run build
