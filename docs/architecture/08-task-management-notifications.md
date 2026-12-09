@@ -1,51 +1,46 @@
 # Module 8 — Task Management and Notifications
 
-## Purpose
+## Purpose and boundaries
 
-Support sales follow-ups and notify users about important events. Notifications are persisted in MongoDB and delivered in real time with Socket.IO.
+Coordinate sales and marketing follow-ups with role-scoped task assignment, a durable notification inbox, and low-latency delivery through Socket.IO. MongoDB is the source of truth; sockets never replace the HTTP history API.
 
 ## Components
 
-- **Frontend:** TaskListPage, TaskForm, TaskStatus control, NotificationCenter, unread indicator, Socket.IO client.
-- **Backend:** task and notification routes/controllers/services; Task and Notification models.
-- **Realtime:** Socket.IO server initialized with the HTTP server; authenticated socket connection and per-user delivery rooms.
-- **Dependencies:** User, Company, Lead, Campaign, and authentication modules.
+- **Data:** Task and Notification Mongoose models with task-scope, due-date, recipient, unread, and unique idempotency indexes.
+- **HTTP:** authenticated task CRUD/status endpoints and recipient-only notification history/read endpoints.
+- **Services:** assignment and CRM-link validation, task lifecycle, due-soon scanner, notification persistence/deduplication, and domain trigger integration.
+- **Realtime:** Socket.IO attached to the existing HTTP server, authenticated with the same cookie JWT and persisted AuthSession.
+- **Frontend:** TaskListPage, NotificationCenter, Socket.IO client with reconnect and HTTP history recovery.
 
-## Task data and lifecycle
+## Task lifecycle and authorization
 
-Suggested Task fields: title/description, assigned user, optional company and lead references, due date, status (Pending, In Progress, Completed, Overdue), timestamps, and completion metadata.
+Statuses are Pending, In Progress, Completed, and Cancelled. Completed and Cancelled are terminal. Overdue is derived at read time when dueDate is earlier than now and status is not terminal; it is returned as isOverdue/effectiveStatus without persisting a competing status. A background five-minute scan finds tasks due within 24 hours and writes one reminder per task/due-date pair.
 
-Overdue can be computed from due date plus non-completed status, or persisted by a scheduled job; choose one authoritative approach to avoid inconsistent status.
+Admin can assign to any active user. Sales Managers can assign to themselves or active direct reports. Other roles can assign only to themselves. Linked leads/companies must be active and inside the actor's CRM scope; a linked lead and company must match. Task list/detail queries are always scoped using server-derived identity.
 
 ## Notification triggers
 
-Generate notifications when:
-1. A high-intent company is identified.
-2. A new lead is assigned.
-3. A follow-up task approaches its due date.
-4. A lead changes status.
-5. A campaign reaches its target.
+1. High-intent company: score crosses from below 70 to at least 70; notify its assigned user.
+2. Lead assigned: notify the new assignee on creation/reassignment.
+3. Task due soon: notify assignee when due within 24 hours.
+4. Lead status changed: notify assigned user when another user changes the stage.
+5. Campaign target reached: notify campaign creator when audienceCount reaches configured targetCount (number of target companies; zero disables).
 
-Suggested Notification fields: recipient user, type, message or structured payload, related entity reference, read state/read timestamp, created timestamp.
+Notification dedupeKey has a unique index. The notification document is created before Socket.IO emission. Read operations always include recipient=req.user._id.
 
-## Request and event flow
+## HTTP communication flow
 
-1. User creates or updates a task through task REST endpoints.
-2. Backend validates the assignee and linked records, then persists the task.
-3. Domain services emit internal events for task/lead/campaign/intent changes.
-4. Notification service creates a persistent notification for each recipient.
-5. If the recipient has an authenticated Socket.IO connection, the server emits the notification to that user's room.
-6. Notification center loads stored notifications through `GET /api/notifications`; live events update UI state.
-7. Read/unread changes are persisted through an additional API endpoint.
+1. Browser sends the HttpOnly session cookie; mutating requests also include the CSRF token.
+2. Express verifies JWT signature/issuer/audience, checks the hashed AuthSession and active User, and derives req.user.
+3. Zod validates payloads; task service validates assignee, company, lead, role and team scope before writes.
+4. Domain services persist task/lead/company/campaign changes and invoke the notification service for applicable triggers.
+5. Notification service inserts a deduplicated notification; only after MongoDB confirms the insert does it emit notification:new to the recipient's private room.
+6. Frontend fetches GET /api/notifications at startup/reconnect and uses read endpoints to persist inbox state.
 
-## Socket authentication and delivery
+## WebSocket communication flow
 
-Authenticate the socket handshake using the same trusted session/JWT mechanism as HTTP requests. Derive the recipient room from the verified user identity; never let the client subscribe to an arbitrary user ID. Re-check authorization when emitting entity details, and do not broadcast private account data globally. Socket.IO improves delivery latency but MongoDB remains the durable source of notification history.
-
-## API outline
-
-The brief lists `GET /api/tasks`, `POST /api/tasks`, and `GET /api/notifications`. Update, complete, mark-read, and scoped-detail endpoints are sensible extensions but not specified as exact routes in the brief.
+The browser opens Socket.IO with credentials so the session cookie is sent. Socket middleware verifies JWT and AuthSession and confirms the user is active. The server sets socket.data.userId and joins user:<server-derived-id>. No client event can choose or join rooms. Events are emitted only to that room. Disconnects do not affect persistence; reconnect triggers HTTP history synchronization.
 
 ## Reliability and tests
 
-Persist before emitting so notifications are not lost on socket disconnect. Consider retry/outbox handling if stronger delivery guarantees are needed. Test task assignment, due/overdue logic, every notification trigger, unauthorized socket connection, cross-user room isolation, offline notification history, unread state, duplicate event handling, and real-time UI updates.
+A unique notification dedupe key prevents repeated trigger deliveries. Socket emission is best-effort after persistence; disconnected users retrieve history later. The due reminder worker is idempotent across restarts because the reminder dedupe key is unique. Tests cover HTTP authentication, overdue derivation, socket authentication rejection, assignment, notification persistence, recipient isolation, and duplicate trigger behavior.
