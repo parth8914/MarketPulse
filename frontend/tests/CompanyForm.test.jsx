@@ -21,6 +21,6 @@ describe("CompanyForm",()=>{
   fireEvent.change(screen.getByLabelText("Industry"),{target:{value:"Technology"}});
   fireEvent.change(screen.getByLabelText("Location"),{target:{value:"Vadodara"}});
   fireEvent.click(screen.getByRole("button",{name:"Save company"}));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Duplicate company");
+  expect((await screen.findByRole("alert")).textContent).toContain("Duplicate company");
  });
 });
