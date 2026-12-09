@@ -100,11 +100,13 @@ export async function listTasks(actor, query) {
     }
     filter.assignedTo = query.assignedTo;
   }
-  if (query.status === "Overdue") {
-    filter.status = { $nin: ["Completed", "Cancelled"] };
-    filter.dueDate = { $lt: new Date() };
-  } else if (query.status) filter.status = query.status;
-  if (query.dueBefore || query.dueAfter) filter.dueDate = { ...(query.dueAfter ? { $gte: query.dueAfter } : {}), ...(query.dueBefore ? { $lte: query.dueBefore } : {}) };
+  if (query.status === "Overdue") filter.status = { $nin: ["Completed", "Cancelled"] };
+  else if (query.status) filter.status = query.status;
+  const dueDateFilter = {};
+  if (query.status === "Overdue") dueDateFilter.$lt = new Date();
+  if (query.dueAfter) dueDateFilter.$gte = query.dueAfter;
+  if (query.dueBefore) dueDateFilter.$lte = query.dueBefore;
+  if (Object.keys(dueDateFilter).length) filter.dueDate = dueDateFilter;
   const [items, total] = await Promise.all([
     Task.find(filter).sort({ dueDate: 1, _id: 1 }).skip((query.page - 1) * query.limit).limit(query.limit)
       .populate("assignedTo", "name email role").populate("createdBy", "name").populate("company", "name").populate("lead", "name stage").lean(),
