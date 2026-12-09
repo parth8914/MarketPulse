@@ -29,9 +29,7 @@ async function validateContact(companyId,contactId,user) {
   if(!mongoose.isValidObjectId(contactId)) throw httpError(400,"Invalid contact ID");
   const contact=await Contact.findOne({_id:contactId,company:companyId,isArchived:false});
   if(!contact) throw httpError(400,"Contact must be active and belong to the selected company");
-  if(user.role!=="Admin" && String(contact.assignedTo)!==String(user._id) && user.role==="Sales Representative") {
-    throw httpError(403,"You cannot associate a contact outside your assigned records");
-  }
+  await assertEligibleAssignee(contact.assignedTo,user);
   return contact;
 }
 export async function listLeads(user,query) {
