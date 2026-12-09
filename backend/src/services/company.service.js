@@ -28,8 +28,8 @@ async function findScopedCompany(id, user) {
   return company;
 }
 function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\\]\\]/g, "\\return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");");
+  const special = ".*+?^" + "$" + "{}()|[]\\\\";
+  return [...value].map((char) => special.includes(char) ? "\\\\" + char : char).join("");
 }");
 }
 function validateAssignmentRole(target) {
