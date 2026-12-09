@@ -139,6 +139,8 @@ Do not place long-lived bearer tokens in localStorage by default. If refresh tok
 
 ### Phase 3 — Company and account management (Module 2)
 
+**Repository status:** Implemented on feature/phase-3-company-management; see docs/companies.md. Runtime verification against MongoDB is pending.
+
 **Goal:** Build the central company record system and its permission-aware list/detail workflows.
 
 **Backend tasks**
