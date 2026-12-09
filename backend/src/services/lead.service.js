@@ -78,7 +78,7 @@ export async function transitionLead(id,nextStage,user,details) {
   const previous=lead.stage;lead.stage=nextStage;
   lead.history.push({event:"stage_changed",from:previous,to:nextStage,actor:user._id,details:details||null});
   await lead.save();
-  if(String(lead.assignedTo)!==String(user._id)) await createNotification({recipient:lead.assignedTo,type:"LEAD_STATUS_CHANGED",title:"Lead status changed",message:`${lead.name}: ${previous} → ${nextStage}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id),from:previous,to:nextStage},dedupeKey:`lead-stage:${lead._id}:${lead.updatedAt.getTime()}`});
+  await createNotification({recipient:lead.assignedTo,type:"LEAD_STATUS_CHANGED",title:"Lead status changed",message:`${lead.name}: ${previous} → ${nextStage}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id),from:previous,to:nextStage},dedupeKey:`lead-stage:${lead._id}:${lead.updatedAt.getTime()}`});
   return lead;
 }
 export async function archiveLead(id,user) {
