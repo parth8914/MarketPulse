@@ -19,6 +19,12 @@ test("date filters validate calendar dates, timezone, ordering and bounded range
   assert.equal(dashboardQuerySchema.safeParse({ from: "2026-01-01", to: "2026-12-31", timezone: "Asia/Kolkata" }).success, true);
 });
 
+test("a to-only filter derives its default start from that historical end date", () => {
+  const range = resolveDateRange({ to: "2025-06-15", timezone: "UTC" }, new Date("2026-12-09T12:00:00.000Z"));
+  assert.equal(range.from, "2024-07-01");
+  assert.equal(range.to, "2025-06-15");
+});
+
 test("local calendar boundaries convert to correct UTC instants", () => {
   assert.equal(zonedMidnightToUtc("2026-12-01", "Asia/Kolkata").toISOString(), "2026-11-30T18:30:00.000Z");
   assert.equal(zonedMidnightToUtc("2026-12-01", "America/New_York").toISOString(), "2026-12-01T05:00:00.000Z");
