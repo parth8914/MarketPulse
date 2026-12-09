@@ -1,8 +1,8 @@
 # MarketPulse — Implementation Plan
 
-> Status: Proposed implementation roadmap  
+ > Status: Phased implementation roadmap; Phases 1–4 have been scaffolded on feature branches. Runtime verification remains pending.  
 > Source of truth: [architecture.md](./architecture.md)  
-> Repository state at plan creation: architecture documentation exists; application source code and package manifests have not yet been established.  
+> Repository state at plan creation: initial documentation only; subsequent implementation status is recorded by phase below.  
 > Scope: Build the educational B2B sales and marketing intelligence platform described in the architecture. This plan does not claim that any module is already implemented.
 
 ## 1. Delivery principles
