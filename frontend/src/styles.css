@@ -102,3 +102,26 @@ h1 {
 @media (max-width: 480px) {
   .welcome-card { border-radius: 18px; }
 }
+
+
+/* Authentication and account screens */
+.top-nav{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid #26344b;background:#101b2c}
+.nav-brand{color:#fff;text-decoration:none;font-weight:800;letter-spacing:-.03em}
+.top-nav span{color:#9eacc1;font-size:.85rem}
+.auth-card{width:min(100%,520px);padding:clamp(26px,5vw,44px);border:1px solid #26344b;border-radius:22px;background:rgba(17,27,44,.96);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.auth-card h1{font-size:clamp(2rem,7vw,3rem);margin-bottom:8px}
+.auth-card h2{color:#fff;margin:24px 0 12px}
+.auth-form{display:grid;gap:17px;margin-top:26px}
+.auth-form label{display:grid;gap:8px;color:#cbd5e1;font-size:.9rem;font-weight:600}
+.auth-form input{width:100%;padding:13px 14px;border:1px solid #34445e;border-radius:10px;background:#0b1525;color:#f8fafc;font:inherit;outline:none}
+.auth-form input:focus{border-color:#6194f5;box-shadow:0 0 0 3px rgba(59,130,246,.16)}
+.auth-form input:disabled{opacity:.6}
+.auth-form small{color:#8292aa;font-weight:400}
+button{border:0;border-radius:10px;padding:13px 18px;background:#2563eb;color:white;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:#1d4ed8}
+button:disabled{opacity:.6;cursor:wait}
+.auth-foot{margin:24px 0 0;color:#9eacc1;font-size:.9rem}
+a{color:#8db5ff}
+.form-error{color:#fca5a5;background:#451a22;border:1px solid #7f1d1d;border-radius:9px;padding:10px 12px;margin:0}
+.success-message{color:#86efac}
+hr{border:0;border-top:1px solid #2b3b54;margin:28px 0}
