@@ -6,6 +6,7 @@ function parse(schema, value) {
   if (!result.success) throw httpError(400, result.error.issues.map((issue) => issue.message).join(", "));
   return result.data;
 }
+export async function assignees(req, res) { res.json({ success: true, data: { users: await service.listAssignableUsers(req.user) } }); }
 export async function list(req, res) { res.json({ success: true, data: await service.listTasks(req.user, parse(taskQuerySchema, req.query)) }); }
 export async function create(req, res) { res.status(201).json({ success: true, data: { task: await service.createTask(parse(taskCreateSchema, req.body), req.user) } }); }
 export async function get(req, res) { const { id } = parse(taskIdSchema, req.params); res.json({ success: true, data: { task: await service.getTask(id, req.user) } }); }
