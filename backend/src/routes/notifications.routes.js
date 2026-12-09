@@ -1,0 +1,10 @@
+import { Router } from "express";
+import { authenticate, requireCsrf } from "../middleware/authenticate.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import * as controller from "../controllers/notifications.controller.js";
+const router = Router();
+router.use(authenticate);
+router.get("/", asyncHandler(controller.list));
+router.patch("/read-all", requireCsrf, asyncHandler(controller.readAll));
+router.patch("/:id/read", requireCsrf, asyncHandler(controller.read));
+export default router;
