@@ -61,7 +61,7 @@ export default function TaskListPage() {
             {task.description && <p>{task.description}</p>}
             <div className="task-meta"><span>Due {new Date(task.dueDate).toLocaleString()}</span><span>Assigned: {task.assignedTo?.name || "User"}</span>{task.company?.name && <span>{task.company.name}</span>}{task.lead?.name && <span>Lead: {task.lead.name}</span>}</div>
           </div>
-          <div className="task-actions"><select aria-label={`Status for ${task.title}`} value={task.status} disabled={["Completed", "Cancelled"].includes(task.status)} onChange={(e) => changeStatus(task, e.target.value)}>{STATUSES.map((status) => <option key={status}>{status}</option>)}</select><button className="button-quiet" type="button" onClick={() => archive(task)}>Archive</button></div>
+          <div className="task-actions"><select aria-label={`Status for ${task.title}`} value={task.status} disabled={["Completed", "Cancelled"].includes(task.status)} onChange={(e) => changeStatus(task, e.target.value)}>{STATUSES.map((status) => <option key={status}>{status}</option>)}</select>{(user?.role === "Admin" || user?.role === "Sales Manager" || String(task.createdBy?._id || task.createdBy) === String(user?.id)) && <button className="button-quiet" type="button" onClick={() => archive(task)}>Archive</button>}</div>
         </article>)}</div>}
     </section>
   </main>;
