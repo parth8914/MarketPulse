@@ -34,7 +34,10 @@ AI/
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
-├── docs/\n│   ├── authentication.md\n│   └── companies.md\n├── architecture.md
+├── docs/
+│   ├── authentication.md
+│   ├── companies.md
+│   └── contacts-leads.md
 ├── implementation-plan.md
 └── README.md
 ```
