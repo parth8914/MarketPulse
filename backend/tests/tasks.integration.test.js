@@ -12,6 +12,7 @@ test("task assignment persists notifications and notification history is recipie
   await connectDatabase(uri);
   try {
     await mongoose.connection.dropDatabase();
+    await Notification.init();
     const admin = await User.create({ name: "Task Admin", email: "task-admin@test.local", passwordHash: "not-used", role: "Admin" });
     const manager = await User.create({ name: "Task Manager", email: "task-manager@test.local", passwordHash: "not-used", role: "Sales Manager" });
     const assignee = await User.create({ name: "Task Rep", email: "task-rep@test.local", passwordHash: "not-used", role: "Sales Representative", manager: manager._id });
