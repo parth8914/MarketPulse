@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is an educational B2B sales and marketing intelligence platform. This repository currently contains the Phase 1 project foundation: a React/Vite frontend, an Express API, MongoDB connectivity through Mongoose, validated environment configuration, and a health endpoint.
+MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, and Phase 3 company/account management vertical slice.
 
 ## Technology
 
@@ -34,7 +34,7 @@ AI/
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
-├── architecture.md
+├── docs/\n│   ├── authentication.md\n│   └── companies.md\n├── architecture.md
 ├── implementation-plan.md
 └── README.md
 ```
@@ -276,3 +276,40 @@ npm run build
 The backend JWT tests cover valid, missing, tampered, expired, wrong-issuer, wrong-audience, and wrong-algorithm tokens. For full persistence/API verification, run against a dedicated test MongoDB database and test registration, login, session revocation, and role permissions.
 
 Phase 2 establishes identity and role primitives. Company/lead record scope for Sales Managers and Sales Representatives, and campaign-specific permissions for Marketing Managers, must be applied in those future business-module routes.
+
+## Phase 3 — Company and account management
+
+Phase 3 adds the Company model, strict Zod validation, a service/controller/route API layer, server-side search/filter/sort/pagination, role and record scope, soft archival, and React company list/details/form screens.
+
+### Company API
+
+All company endpoints require an authenticated session. Mutating requests require the CSRF token from login or GET /api/auth/me.
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | /api/companies | Admin, Sales Manager, Sales Representative, Marketing Manager (scoped/read-only policy) |
+| POST | /api/companies | Admin, Sales Manager, Sales Representative |
+| GET | /api/companies/:id | Scoped record access |
+| PUT | /api/companies/:id | Admin, Sales Manager, assigned Sales Representative |
+| DELETE | /api/companies/:id | Admin, Sales Manager; soft archive |
+
+List parameters: search, industry, location, size, status, minIntent, maxIntent, page, limit, sortBy, sortOrder. Pagination is server-side (default 20, maximum 100). Sort fields are allowlisted.
+
+### Role scope
+
+- Admin: global company access; must assign created companies to an active sales user.
+- Sales Manager: companies assigned to themselves or active direct reports; assignment limited to direct reports.
+- Sales Representative: companies assigned to themselves; no reassignment or archival.
+- Marketing Manager: read-only access to non-archived companies for campaign audience research.
+
+The trusted User.manager ObjectId relationship drives team scope. Public registration and profile endpoints cannot modify it. Populate this reference through trusted administration until a team-management UI is delivered.
+
+### Data integrity
+
+Company CRUD rejects client-supplied intentScore, intentLevel, ownership, and archive metadata. Intent score starts at zero and is reserved for the future backend scoring service. DELETE marks the record archived and preserves the document and its references; it does not cascade into future CRM relationships.
+
+See docs/companies.md for request/query schemas and response behavior.
+
+### Phase 3 verification
+
+Backend tests: npm test --prefix backend. Frontend component tests: npm test --prefix frontend. Frontend production build: npm run build --prefix frontend. MongoDB-backed persistence and authorization verification still requires execution against a dedicated test database.

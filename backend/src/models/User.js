@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: ROLES, default: "Sales Representative", required: true },
+  // Set only by trusted administration; used to derive Sales Manager team scope.
+  manager: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
   isActive: { type: Boolean, default: true, index: true },
   passwordChangedAt: Date
 }, { timestamps: true });

@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/users.routes.js";
+import companyRoutes from "./routes/companies.routes.js";
 import { notFoundHandler } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -29,6 +30,7 @@ export function createApp({allowedOrigins=[]}={}) {
  app.use("/api/health",healthRoutes);
  app.use("/api/auth",authRoutes);
  app.use("/api/users",userRoutes);
+ app.use("/api/companies",companyRoutes);
  app.use(notFoundHandler);
  app.use(errorHandler);
  return app;

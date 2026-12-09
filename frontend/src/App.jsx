@@ -4,18 +4,22 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+import CompanyListPage from "./pages/CompanyListPage.jsx";
+import CompanyDetailsPage from "./pages/CompanyDetailsPage.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 
 export default function App(){
  const {loading,user}=useAuth();
  if(loading) return <main className="page-shell"><p>Loading MarketPulse…</p></main>;
- return <><nav className="top-nav"><Link to="/" className="nav-brand">MarketPulse</Link>{user&&<span>{user.role}</span>}</nav>
+ return <><nav className="top-nav"><Link to="/" className="nav-brand">MarketPulse</Link>{user&&<div className="nav-links"><Link to="/companies">Companies</Link><Link to="/profile">Profile</Link><span>{user.role}</span></div>}</nav>
  <Routes>
   <Route path="/login" element={user?<Navigate to="/" replace/>:<LoginPage/>}/>
   <Route path="/register" element={user?<Navigate to="/" replace/>:<RegisterPage/>}/>
   <Route element={<ProtectedRoute/>}>
    <Route path="/" element={<DashboardPage/>}/>
    <Route path="/profile" element={<ProfilePage/>}/>
+   <Route path="/companies" element={<CompanyListPage/>}/>
+   <Route path="/companies/:id" element={<CompanyDetailsPage/>}/>
   </Route>
   <Route path="*" element={<Navigate to={user?"/":"/login"} replace/>}/>
  </Routes></>;
