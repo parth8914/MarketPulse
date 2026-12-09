@@ -1,9 +1,9 @@
 # MarketPulse — Implementation Plan
 
- > Status: Phased implementation roadmap; Phases 1–4 have been scaffolded on feature branches. Runtime verification remains pending.  
+> Status: Phased implementation roadmap; Phases 1–4 have been scaffolded on feature branches. Runtime verification remains pending.  
 > Source of truth: [architecture.md](./architecture.md)  
 > Repository state at plan creation: initial documentation only; subsequent implementation status is recorded by phase below.  
-> Scope: Build the educational B2B sales and marketing intelligence platform described in the architecture. This plan does not claim that any module is already implemented.
+> Scope: Build the educational B2B sales and marketing intelligence platform described in the architecture. Implemented phase status is recorded in the phase sections and architecture.md.
 
 ## 1. Delivery principles
 
@@ -172,6 +172,8 @@ Do not place long-lived bearer tokens in localStorage by default. If refresh tok
 **Dependencies:** Phases 1–2.
 
 ### Phase 4 — Contact and lead management (Module 3)
+
+**Repository status:** Implemented on feature/phase-4-contact-lead-management; see docs/contacts-leads.md. Runtime verification remains pending.
 
 **Goal:** Connect people and sales opportunities to companies and users.
 
