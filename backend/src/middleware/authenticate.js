@@ -38,7 +38,7 @@ export async function authenticate(req, res, next) {
 
 export function requireCsrf(req, res, next) {
   const header = req.get("x-csrf-token");
-  if (!header || !req.auth?.csrfToken || header !== req.auth.csrfToken) {
+  const supplied = Buffer.from(header || "");\n  const expected = Buffer.from(req.auth?.csrfToken || "");\n  if (!header || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     return next(httpError(403, "CSRF validation failed"));
   }
   next();
