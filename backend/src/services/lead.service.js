@@ -49,7 +49,7 @@ export async function createLead(input,user) {
   await assertEligibleAssignee(assignedTo,user);
   await validateContact(input.company,input.contact,user);
   const lead=await Lead.create({...input,email:input.email||null,assignedTo,createdBy:user._id,stage:"New",history:[{event:"created",to:"New",actor:user._id,details:"Lead created"},{event:"assigned",from:null,to:String(assignedTo),actor:user._id,details:"Initial lead assignment"}]});
-  if(String(assignedTo)!==String(user._id)) await createNotification({recipient:assignedTo,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${assignedTo}`});
+  await createNotification({recipient:assignedTo,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${assignedTo}`});
   return lead;
 }
 export async function updateLead(id,input,user) {
