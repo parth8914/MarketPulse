@@ -28,7 +28,9 @@ async function findScopedCompany(id, user) {
   return company;
 }
 function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\\]\\]/g, "\\return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");");
+}");
 }
 function validateAssignmentRole(target) {
   if (!target || !target.isActive || !["Sales Representative", "Sales Manager"].includes(target.role)) {
