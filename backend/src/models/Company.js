@@ -23,8 +23,13 @@ const companySchema = new mongoose.Schema({
 
 companySchema.index({ name: "text", industry: 1, location: 1, size: 1, status: 1 });
 companySchema.index({ isArchived: 1, createdAt: -1 });
+companySchema.index({ isArchived: 1, updatedAt: -1 });
 companySchema.index({ assignedTo: 1, isArchived: 1, updatedAt: -1 });
-companySchema.index({ intentScore: -1, isArchived: 1 });
-companySchema.index({ industry: 1, location: 1, status: 1, isArchived: 1 });
+companySchema.index({ isArchived: 1, intentScore: -1 });
+companySchema.index({ isArchived: 1, name: 1 });
+companySchema.index({ isArchived: 1, industry: 1 });
+companySchema.index({ isArchived: 1, location: 1 });
+companySchema.index({ isArchived: 1, size: 1 });
+companySchema.index({ isArchived: 1, status: 1 });
 
 export default mongoose.model("Company", companySchema);
