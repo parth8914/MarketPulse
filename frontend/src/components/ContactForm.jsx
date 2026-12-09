@@ -2,7 +2,7 @@ import { useEffect,useState } from "react";
 export default function ContactForm({initialValue,onSubmit,onCancel,busy=false}) {
  const [form,setForm]=useState({firstName:"",lastName:"",email:"",phone:"",designation:"",company:""});
  const [error,setError]=useState("");
- useEffect(()=>{if(initialValue)setForm({...initialValue,company:initialValue.company?._id||initialValue.company||""});},[initialValue]);
+ useEffect(()=>{if(initialValue)setForm({firstName:initialValue.firstName||"",lastName:initialValue.lastName||"",email:initialValue.email||"",phone:initialValue.phone||"",designation:initialValue.designation||"",company:initialValue.company?._id||initialValue.company||""});},[initialValue]);
  function change(e){setForm(v=>({...v,[e.target.name]:e.target.value}));}
  async function submit(e){e.preventDefault();setError("");const payload={...form,email:form.email||undefined,phone:form.phone||null,designation:form.designation||null};if(initialValue)delete payload.company;try{await onSubmit(payload);}catch(err){setError(err.message||"Unable to save contact");}}
  return <form className="crm-form" onSubmit={submit}>
