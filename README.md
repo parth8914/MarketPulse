@@ -1,12 +1,13 @@
 # MarketPulse
 
-MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, Phase 4 contact/lead management, Phase 5 website activity tracking, and Phase 6 buying-intent scoring, Phase 7 marketing campaign management, and Phase 8 analytics dashboard.
+MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, Phase 4 contact/lead management, Phase 5 website activity tracking, and Phase 6 buying-intent scoring, Phase 7 marketing campaign management, and Phase 8 analytics dashboard, and Phase 9 task management and persistent real-time notifications.
 
 ## Technology
 
 - Frontend: React 18, Vite
 - Backend: Node.js 20+, Express 4
 - Database: MongoDB, Mongoose
+- Realtime: Socket.IO with cookie-session authentication and per-user notification rooms
 - Configuration validation: Zod
 - API middleware: Helmet, CORS, Morgan
 - Tests: Node test runner and Supertest
