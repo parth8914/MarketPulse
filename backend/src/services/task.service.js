@@ -82,6 +82,14 @@ async function findTask(id, actor) {
   if (!task) throw httpError(404, "Task not found");
   return task;
 }
+export async function listAssignableUsers(actor) {
+  let filter = { isActive: true, role: { $in: ["Sales Manager", "Sales Representative", "Marketing Manager"] } };
+  if (actor.role === "Admin") filter = { isActive: true };
+  else if (actor.role === "Sales Manager") filter = { ...filter, $or: [{ _id: actor._id }, { manager: actor._id, role: "Sales Representative" }] };
+  else filter = { _id: actor._id, isActive: true };
+  const users = await User.find(filter).select("_id name email role").sort({ name: 1 }).limit(200).lean();
+  return users.map((user) => ({ id: String(user._id), name: user.name, email: user.email, role: user.role }));
+}
 export async function listTasks(actor, query) {
   const filter = { isArchived: false, ...(await taskScope(actor)) };
   if (query.assignedTo) {
@@ -142,16 +150,19 @@ export async function notifyDueSoon(task) {
   const now = new Date();
   const due = new Date(task.dueDate);
   if (["Completed", "Cancelled"].includes(task.status) || due <= now || due.getTime() - now.getTime() > 24 * 60 * 60 * 1000) return null;
-  return createNotification({
+  const notification = await createNotification({
     recipient: task.assignedTo, type: "TASK_DUE_SOON", title: "Task due soon",
     message: `“${task.title}” is due within 24 hours.`, entityType: "Task", entityId: task._id,
     payload: { taskId: String(task._id), dueDate: due },
     dedupeKey: `task-due-soon:${task._id}:${due.getTime()}`
   });
+  // Record the due date after notification persistence. A restart or retry can safely repair this marker.
+  await Task.updateOne({ _id: task._id, dueDate: due, $or: [{ dueSoonReminderFor: null }, { dueSoonReminderFor: { $ne: due } }] }, { $set: { dueSoonReminderFor: due } });
+  return notification;
 }
 export async function runDueTaskReminders() {
   const now = new Date(), until = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const tasks = await Task.find({ isArchived: false, status: { $nin: ["Completed", "Cancelled"] }, dueDate: { $gt: now, $lte: until } }).select("_id title assignedTo dueDate status");
+  const tasks = await Task.find({ isArchived: false, status: { $nin: ["Completed", "Cancelled"] }, dueDate: { $gt: now, $lte: until }, $expr: { $ne: ["$dueSoonReminderFor", "$dueDate"] } }).sort({ dueDate: 1 }).limit(500).select("_id title assignedTo dueDate status");
   for (const task of tasks) await notifyDueSoon(task);
   return tasks.length;
 }
