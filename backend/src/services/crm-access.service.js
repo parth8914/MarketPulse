@@ -15,7 +15,7 @@ export async function salesScope(user) {
 }
 export async function assertCompanyAccess(companyId, user) {
   if (!mongoose.isValidObjectId(companyId)) throw httpError(400, "Invalid company ID");
-  const company = await Company.findOne({ _id: companyId, isArchived: false }).select("_id assignedTo");
+  const company = await Company.findOne({ _id: companyId, isArchived: false }).select("_id assignedTo website websiteTrackingKeyHash");
   if (!company) throw httpError(400, "Company does not exist or is archived");
   if (user.role === "Admin") return company;
   const scope = await salesScope(user);

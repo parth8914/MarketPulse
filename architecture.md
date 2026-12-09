@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–4 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–5 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -192,25 +192,23 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 ### Module 4 — Website Activity and Visitor Tracking
 
-**Purpose:** Record engagement on a demonstration ERP website and display events in the associated company's activity timeline.
+**Implementation status:** Implemented on `feature/phase-5-website-activity-tracking`. See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md).
 
-**Tracked activities:** Homepage visit, product page visit, pricing page visit, brochure download, contact form submission, and repeated visit.
+**Models:** Activity stores company, visitor session, event ID, allowlisted event type, relative page path, typed metadata, server timestamp and score weight. VisitorSession stores only a SHA-256 hash of the opaque visitor token, verified company association, exact origin, coarse first/last-seen values, visit count and 30-day expiry.
 
-**Main components:** Demo website pages and event client; `POST /api/activities` ingestion endpoint; `GET /api/activities` retrieval endpoint; Activity model and activity service; company association logic.
+**Event allowlist:** `HOMEPAGE_VISIT`, `PRODUCT_PAGE_VISIT`, `PRICING_PAGE_VISIT`, `BROCHURE_DOWNLOAD`, `CONTACT_FORM_SUBMISSION`, and `WEBSITE_VISIT`. Zod rejects unknown properties, invalid event/path combinations and metadata not permitted for each event.
 
-**Suggested Activity fields:** Company ID or associated visitor ID, event type, visited page, timestamp, session ID, allowlisted metadata, and an optional idempotency key.
+**Association:** An Admin or Sales Manager issues/rotates a website integration key from an authorized company profile. Only its SHA-256 hash is stored. The browser exchanges the key for a random 256-bit visitor token. The API binds that session to a company only when the key hash and exact request Origin match the registered Company.website origin. Events carry the opaque visitor token, not a company ID. The API derives company identity and event time on the server.
 
-**Request flow:**
-1. Demo website creates or reuses a session identifier.
-2. A tracked action sends an event to the MarketPulse backend.
-3. Backend validates event type, payload, session, and company/visitor association.
-4. Activity service stores the event.
-5. The service invokes Module 5's intent-scoring logic.
-6. Company details retrieve events in timestamp order for the activity timeline.
+**Idempotency and scoring:** A unique compound index on `(visitorSession, eventId)` prevents concurrent/replayed inserts. Intent scoring runs only after a valid Activity insert and recomputes the score from persisted deduplicated events, making retries safe. Score is capped at 100.
 
-For the educational project, company identity can be simulated or collected via a demonstration form. Commercial-grade anonymous company identification and IP-based enrichment are not required by the brief. An enquiry may optionally create a lead.
+**Rate limits:** Visitor session creation is limited to 20 requests/IP/hour; event ingestion is limited to 30 requests/IP/minute. Production edge/WAF limits are also recommended.
 
-**Controls:** Allowlist event names and metadata; rate-limit ingestion; cap payload size; treat browser-supplied identity and timestamps as untrusted; prevent duplicate event processing; avoid collecting unnecessary personal data.
+**API:** `POST /api/activities/tracking/session`, `POST /api/activities/tracking/events`, `GET /api/activities/companies/:id`, and authenticated/CSRF-protected `POST /api/activities/companies/:id/tracking-key`.
+
+**Access:** Activity history requires an authenticated user and the existing company record-scope check. Admins have global access; Sales Managers see themselves and direct reports; Sales Representatives see assigned companies; Marketing Managers are denied.
+
+**Privacy and limitations:** No IP, fingerprint, raw referrer, email, form values or full query string is stored. Site keys are public integration identifiers, not authentication secrets; Origin validation is not proof against arbitrary non-browser clients. Use a server-side signed integration for high-risk production deployments. See docs/website-activity-tracking.md.
 
 ### Module 5 — Buying Intent Scoring Engine
 

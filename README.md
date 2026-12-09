@@ -331,3 +331,10 @@ Phase 4 adds Contact and Lead Mongoose models, strict request validation, relati
 See [docs/contacts-leads.md](./docs/contacts-leads.md) for request examples, endpoints, transitions, permissions and test commands.
 
 Verification commands: `npm test --prefix backend`, `npm test --prefix frontend`, `npm run build --prefix frontend`. The MongoDB integration test runs only when `MONGODB_TEST_URI` points to a disposable test database.
+
+
+## Phase 5 — Website activity tracking
+
+Phase 5 adds privacy-conscious website event ingestion, company-bound visitor sessions, replay-safe event persistence, rate limiting, intent score recalculation, and a company activity timeline.
+
+See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md) for the complete event lifecycle, SDK usage, API contract, access policy, rate limits, and security limitations.

@@ -2,9 +2,9 @@ name: MarketPulse CI
 
 on:
   pull_request:
-    branches: ["main", "feature/phase-3-company-management"]
-  push:
     branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management"]
+  push:
+    branches: ["main", "feature/phase-3-company-management", "feature/phase-4-contact-lead-management", "feature/phase-5-website-activity-tracking"]
 
 jobs:
   test-and-build:

@@ -501,3 +501,17 @@ Start with a small foundation sprint, not all eight feature modules at once:
 ## 9. Definition of done
 
 MarketPulse is ready for its initial release when all eight modules are implemented to the documented scope, role and record-level permissions are enforced server-side, sensitive credentials are handled safely, business metrics are database-backed, activity scoring is duplicate-safe, notifications are durable and user-scoped, tests pass, and the repository documentation accurately reflects the shipped code.
+
+
+## Phase 5 — Website activity and visitor tracking
+
+Phase 5 implements first-party website event ingestion, opaque visitor sessions, server-derived company association, event idempotency, bounded rate limiting, post-persistence intent scoring, and a company activity timeline.
+
+- Activity allowlist: homepage, product, pricing, brochure, contact submission, and general/repeated website visits.
+- Visitor sessions are associated through a company-issued site key hash plus exact registered website Origin. Clients cannot submit company IDs or timestamps.
+- Event metadata is typed and allowlisted; no PII or form values are collected.
+- A unique visitor-session/event-ID index prevents replay duplicates. Scoring recomputes from persisted activities and is capped at 100.
+- Public ingestion limits: 20 session creations/IP/hour and 30 events/IP/minute.
+- Authenticated activity history follows company record scope. Admin and Sales Manager can issue/rotate site keys.
+
+See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md). Verification: `npm test` and `npm run build` from the repository root; MongoDB-backed flows should be exercised against a dedicated disposable test database.
