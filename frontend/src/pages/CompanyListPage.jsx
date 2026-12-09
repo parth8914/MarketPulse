@@ -7,7 +7,7 @@ import CompanyForm from "../components/CompanyForm.jsx";
 export default function CompanyListPage() {
   const { user } = useAuth(); const navigate = useNavigate();
   const [items,setItems]=useState([]); const [pagination,setPagination]=useState({page:1,limit:20,total:0,totalPages:0});
-  const [filters,setFilters]=useState({search:"",industry:"",location:"",size:"",status:"",sortBy:"createdAt",sortOrder:"desc"});
+  const [filters,setFilters]=useState({search:"",industry:"",location:"",size:"",status:"",minIntent:"",maxIntent:"",sortBy:"createdAt",sortOrder:"desc"});
   const [page,setPage]=useState(1); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [showForm,setShowForm]=useState(false); const [saving,setSaving]=useState(false);
   const canCreate=["Admin","Sales Manager","Sales Representative"].includes(user?.role);
   const load=useCallback(async()=>{setLoading(true);setError("");try{const params=new URLSearchParams({...Object.fromEntries(Object.entries(filters).filter(([,v])=>v)),page:String(page),limit:"20"});const r=await apiRequest("/api/companies?"+params);setItems(r.data.items);setPagination(r.data.pagination);}catch(e){setError(e.message);}finally{setLoading(false);}},[filters,page]);
@@ -22,6 +22,8 @@ export default function CompanyListPage() {
       <label>Industry<input name="industry" value={filters.industry} onChange={updateFilter}/></label>
       <label>Location<input name="location" value={filters.location} onChange={updateFilter}/></label>
       <label>Size<select name="size" value={filters.size} onChange={updateFilter}><option value="">All sizes</option><option>Small</option><option>Medium</option><option>Large</option></select></label>
+      <label>Min intent<input name="minIntent" type="number" min="0" max="100" value={filters.minIntent} onChange={updateFilter} /></label>
+      <label>Max intent<input name="maxIntent" type="number" min="0" max="100" value={filters.maxIntent} onChange={updateFilter} /></label>
       <label>Status<select name="status" value={filters.status} onChange={updateFilter}><option value="">All statuses</option><option>Prospect</option><option>Customer</option><option>Inactive</option></select></label>
       <label>Sort by<select name="sortBy" value={filters.sortBy} onChange={updateFilter}><option value="createdAt">Recently added</option><option value="name">Name</option><option value="industry">Industry</option><option value="intentScore">Intent score</option><option value="updatedAt">Recently updated</option></select></label>
       <label>Order<select name="sortOrder" value={filters.sortOrder} onChange={updateFilter}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
