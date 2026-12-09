@@ -1,0 +1,365 @@
+# MarketPulse — System Architecture
+
+> **Documentation status:** This is a proposed/reference architecture based on the MarketPulse project requirements. The repository was inspected before this document was written and contained only a small `README1` file; no application source code was available to verify implementation details. Treat component names and design choices below as recommendations until confirmed against code.
+
+## 1. Project overview
+
+MarketPulse is a B2B sales and marketing intelligence platform. It helps teams maintain target-company records, manage contacts and sales leads, track website engagement, calculate buying intent, run marketing campaigns, monitor analytics, and coordinate follow-up tasks and notifications.
+
+### Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, JavaScript, HTML5, CSS3 |
+| Routing and API | React Router, Axios or Fetch |
+| UI and charts | Tailwind CSS or Bootstrap; Recharts or Chart.js |
+| Backend | Node.js, Express.js, REST APIs |
+| Data layer | MongoDB, Mongoose |
+| Authentication | JWT and bcrypt |
+| Realtime | Socket.IO |
+| File uploads | Multer where required |
+| Development tools | Git, GitHub, Postman |
+
+## 2. High-level architecture
+
+The application follows a layered MERN architecture. React components call REST endpoints; Express routes apply authentication and authorization middleware; controllers validate and translate HTTP requests; services implement business rules; Mongoose models persist data in MongoDB.
+
+```text
++------------------------------------------------------+
+|                    React Frontend                    |
+| Login/Register | Dashboard | Companies | Leads       |
+| Contacts | Activities | Campaigns | Tasks | Profile  |
++-----------------------------+------------------------+
+                              |
+                       Axios / Fetch
+                         HTTPS REST
+                              |
++-----------------------------v------------------------+
+|                  Express API Server                  |
+| Routes -> Authentication -> Role/Scope Authorization |
+|              -> Controllers -> Services              |
++-----------------------------+------------------------+
+                              |
+                     Mongoose Models
+                              |
++-----------------------------v------------------------+
+|                       MongoDB                        |
+| Users | Companies | Contacts | Leads | Activities    |
+| Campaigns | CampaignAccounts | Tasks | Notifications |
++------------------------------------------------------+
+
+Cross-cutting services:
+- JWT verification and bcrypt password hashing
+- Intent scoring triggered by recorded activities
+- Socket.IO notification delivery
+- Centralized validation and error handling
+```
+
+### Suggested backend structure
+
+```text
+backend/
+  config/        # Database and environment configuration
+  models/        # Mongoose schemas
+  controllers/   # HTTP request/response handling
+  routes/        # REST endpoint definitions
+  middleware/    # Authentication, roles, validation, errors
+  services/      # Business logic and orchestration
+  utils/         # Shared helpers
+  app.js         # Express app and middleware setup
+  server.js      # HTTP server, DB connection, Socket.IO
+```
+
+A suggested frontend organization:
+
+```text
+frontend/src/
+  components/    # Reusable UI components
+  pages/         # Route-level screens
+  context/       # Authentication and shared client state
+  services/      # API client and endpoint wrappers
+  hooks/         # Reusable React hooks
+  routes/        # Protected routes and role guards
+  utils/         # Shared formatting and validation
+```
+
+These are recommended structures, not existing paths confirmed in the repository.
+
+## 3. Shared request lifecycle
+
+For a protected operation:
+
+1. A user interacts with a React page or component.
+2. The frontend API client sends an HTTPS request to an Express endpoint.
+3. Authentication middleware verifies the presented session/JWT and establishes the trusted user identity.
+4. Authorization middleware checks the user's role and access to the requested record.
+5. The controller validates request parameters and delegates business work to a service.
+6. The service applies business rules and reads/writes through Mongoose.
+7. MongoDB returns the result; the controller sends a safe JSON response.
+8. React updates the interface and handles loading, success, empty, and error states.
+
+Keep route handlers small and business logic in services. The frontend may hide unavailable features for usability, but backend authorization is the actual security boundary.
+
+## 4. Module architecture
+
+### Module 1 — Authentication and User Management
+
+**Purpose:** Register and authenticate users, manage profiles/passwords, protect application pages and APIs, and enforce role-based access.
+
+**Main components:**
+- Frontend: RegisterPage, LoginPage, AuthProvider/auth state, ProtectedRoute, RoleGuard, ProfilePage.
+- Backend: auth routes/controller/service, User model, authentication middleware, role authorization middleware.
+- API baseline: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users`. Add profile and password-change endpoints as needed.
+
+**Registration flow:**
+1. Client submits name, email, and password.
+2. Server validates the input and checks that the email is not already registered.
+3. Server hashes the password with bcrypt.
+4. User record is saved with the password hash, role, and timestamps.
+5. Response returns only safe user fields; never return the password or hash.
+
+**Login and API flow:**
+1. Client submits email and password.
+2. Server finds the user and compares the submitted password with the stored bcrypt hash.
+3. On success, the server issues a signed JWT containing a minimal subject identifier and only necessary claims.
+4. Client includes the credential on protected requests, commonly as an `Authorization: Bearer <token>` header or through a secure cookie-based session design.
+5. Authentication middleware verifies signature and expiry and establishes trusted request identity.
+6. Authorization middleware checks role and record scope before access is granted.
+
+**Credential and token handling:**
+- Store passwords only as bcrypt hashes; never store plaintext passwords.
+- Keep JWT signing secrets and database credentials in environment variables or a managed secret store.
+- Never expose secrets in frontend bundles, URLs, logs, Git history, or API responses.
+- Use HTTPS in deployed environments and configure token expiration.
+- Do not trust role or user IDs supplied by the client; derive identity and role from verified server-side state.
+- Define logout semantics explicitly. Clearing a client-held stateless JWT does not revoke a copied token. Immediate revocation requires a server-side session/token denylist or a refresh-token rotation and revocation design.
+- Choose and document token transport and storage deliberately. HttpOnly, Secure, SameSite cookies can reduce token exposure to JavaScript but require appropriate CSRF protection. Browser bearer-token storage requires an explicit XSS threat assessment.
+- Consider login rate limits and generic credential failure messages.
+
+**Roles from the project requirements:**
+- **Admin:** manage users, assign roles, view application-wide records and analytics, manage settings.
+- **Sales Manager:** view company accounts, manage sales representatives, assign companies/leads, monitor team conversion and sales analytics.
+- **Sales Representative:** access assigned companies/leads, update lead status, create follow-ups, and record interactions.
+- **Marketing Manager:** create campaigns, define audiences, select companies, and monitor campaign performance.
+
+Apply record-level/team-level scope checks in addition to role checks.
+
+### Module 2 — Company and Account Management
+
+**Purpose:** Maintain the central database of potential customer companies and customers.
+
+**Main components:** CompanyListPage, CompanyDetailsPage, CompanyForm, CompanyFilters, CompanyTable, company routes/controller/service, Company model.
+
+**Company fields:**
+- Company name and website
+- Industry and location
+- Employee count and annual revenue
+- Company size: Small, Medium, Large
+- Status: Prospect, Customer, Inactive
+- Backend-calculated intent score
+- Creation and update timestamps
+
+**API baseline:**
+- `GET /api/companies` — list, search, filter, sort, paginate
+- `POST /api/companies` — create
+- `GET /api/companies/:id` — details
+- `PUT /api/companies/:id` — update
+- `DELETE /api/companies/:id` — delete/archive
+
+**Request flow:** The frontend sends filters and pagination parameters; the server authenticates and scopes the request; the controller validates query values; the service builds a safe database query; Mongoose returns the page of company records and pagination metadata. Create/update/delete operations validate the record and caller permissions before writing.
+
+**Relationships:** Companies are referenced by Contacts, Leads, Activities, and CampaignAccounts. Add indexes for frequently filtered or sorted fields such as name, industry, location, size, status, and intent score. Avoid loading all related records on the company list endpoint.
+
+**Controls:** Validate ObjectIds, enum values, and numeric ranges. Do not allow clients to set authoritative intent scores. Consider archival when deleting a company would break historical records.
+
+### Module 3 — Contact and Lead Management
+
+**Purpose:** Maintain people associated with companies and sales opportunities progressing through the lead pipeline.
+
+**Main components:** ContactList, ContactForm, CompanyContacts panel, LeadList, LeadDetails, LeadForm, assignment and status controls; Contact and Lead models; contact/lead routes, controllers, and services.
+
+**Contact data:** First name, last name, email, phone, designation, company reference, timestamps.
+
+**Lead data:** Company reference, optional contact reference, assigned sales-representative reference, status, notes/interactions, follow-up information, and timestamps. An estimated opportunity value may be included for pipeline reporting.
+
+**Lead stages:** New, Contacted, Qualified, Proposal, Negotiation, Converted, Lost.
+
+**Request flow:**
+1. User loads contacts associated with a company.
+2. Server validates the company reference and caller's access.
+3. A lead is created with a valid company, optional contact, and permitted assignee.
+4. Assignment and status updates are validated and persisted by the lead service.
+5. Relevant assignment/status events can trigger notifications and follow-up tasks.
+6. Sales representatives see assigned leads; Sales Managers see team leads; Admin access follows the application policy.
+
+**API baseline:** `GET/POST /api/contacts`, `GET/POST /api/leads`, and `PUT /api/leads/:id`. Contact update/delete and lead detail/assignment/history endpoints are likely extensions.
+
+**Controls:** Validate referenced records, ensure assignees are eligible active users, enforce permitted status values, scope records by role/team, and preserve status-change history where auditability is needed.
+
+### Module 4 — Website Activity and Visitor Tracking
+
+**Purpose:** Record engagement on a demonstration ERP website and display events in the associated company's activity timeline.
+
+**Tracked activities:** Homepage visit, product page visit, pricing page visit, brochure download, contact form submission, and repeated visit.
+
+**Main components:** Demo website pages and event client; `POST /api/activities` ingestion endpoint; `GET /api/activities` retrieval endpoint; Activity model and activity service; company association logic.
+
+**Suggested Activity fields:** Company ID or associated visitor ID, event type, visited page, timestamp, session ID, allowlisted metadata, and an optional idempotency key.
+
+**Request flow:**
+1. Demo website creates or reuses a session identifier.
+2. A tracked action sends an event to the MarketPulse backend.
+3. Backend validates event type, payload, session, and company/visitor association.
+4. Activity service stores the event.
+5. The service invokes Module 5's intent-scoring logic.
+6. Company details retrieve events in timestamp order for the activity timeline.
+
+For the educational project, company identity can be simulated or collected via a demonstration form. Commercial-grade anonymous company identification and IP-based enrichment are not required by the brief. An enquiry may optionally create a lead.
+
+**Controls:** Allowlist event names and metadata; rate-limit ingestion; cap payload size; treat browser-supplied identity and timestamps as untrusted; prevent duplicate event processing; avoid collecting unnecessary personal data.
+
+### Module 5 — Buying Intent Scoring Engine
+
+**Purpose:** Calculate company buying interest from recorded activities. Scoring must run on the backend and be normalized to a maximum of 100.
+
+**Initial scoring rules:**
+
+| Activity | Points |
+|---|---:|
+| Homepage visit | +5 |
+| Product page visit | +10 |
+| Pricing page visit | +20 |
+| Brochure download | +15 |
+| Contact form submission | +30 |
+| Repeated website visits | +10 |
+
+**Classification:** 0–39 Low Intent; 40–69 Medium Intent; 70–100 High Intent.
+
+**Main components:** Intent scoring service, Activity ingestion integration, Company score fields, score display and breakdown in company pages.
+
+**Calculation flow:**
+1. Activity service persists a validated event.
+2. Scoring service checks whether the event has already been processed.
+3. It maps the event type to the configured points.
+4. It updates the company score and caps the result at 100.
+5. It derives the classification from the configured ranges.
+6. Company list/details APIs return the score and optional breakdown.
+
+Use one canonical backend rule set. Do not accept score changes directly from public clients. Use idempotent/atomic processing (for example, a unique processed-event key and an appropriate atomic update or transaction) so retries cannot double-count. Define precisely what constitutes a repeated visit; the brief supplies the point value but not the detection window.
+
+### Module 6 — Marketing Campaign Management
+
+**Purpose:** Enable Marketing Managers to define campaigns, find target companies, associate target accounts, and measure outcomes.
+
+**Main components:** CampaignListPage, CampaignForm, audience filters/builder, CampaignDetailsPage, target-company list; Campaign and CampaignAccount models; campaign routes/controller/service.
+
+**Campaign fields:** Name, description, target industry, target location, minimum intent score, start/end dates, status (Draft, Active, Completed), createdBy reference, timestamps.
+
+**Request flow:**
+1. Marketing Manager creates a campaign and audience criteria.
+2. Server validates role, fields, dates, and score threshold.
+3. Audience service queries Companies matching industry, location, minimum intent, and company size.
+4. Selected company IDs are associated through CampaignAccounts.
+5. Campaign details show linked target accounts.
+6. Analytics derive targeted companies, targeted contacts, enquiries, converted leads, and conversion rate.
+
+**API baseline:** `GET /api/campaigns` and `POST /api/campaigns`. Update/delete/archive, audience selection, target-account, and performance endpoints are expected additions.
+
+The implementation must decide whether campaign membership is a fixed snapshot or a live query. Snapshot membership keeps campaign reporting reproducible; live membership reflects current company criteria. Email delivery and advertising integrations are not required by the project brief; engagement may be simulated or recorded through the demonstration website.
+
+### Module 7 — Analytics Dashboard
+
+**Purpose:** Present authorized, database-backed business insights.
+
+**Required metrics:** Total companies, total contacts, total leads, high-intent accounts, active campaigns, converted leads, conversion rate, and revenue pipeline (estimated value of open opportunities).
+
+**Required charts:**
+1. Leads by status
+2. Companies by industry
+3. Monthly lead generation
+4. Campaign performance
+5. High-intent companies
+6. Sales-representative performance
+
+**Main components:** DashboardPage, KPI cards, chart components, date/filter controls, loading/empty/error states; analytics route/controller/service; MongoDB aggregation pipelines.
+
+**Request flow:** Dashboard requests `GET /api/analytics/dashboard`; server authenticates and scopes the query; analytics service aggregates Companies, Contacts, Leads, Campaigns, and related records; API returns metrics and chart series; React renders them using Recharts or Chart.js.
+
+**Controls and performance:** Metrics must reflect database records, not hardcoded sample values. Scope analytics by role and team. Define conversion-rate denominator, open-pipeline criteria, and reporting timezone. Use indexes and constrained date ranges; use caching only when measured query cost warrants it.
+
+### Module 8 — Task Management and Notifications
+
+**Purpose:** Coordinate sales follow-ups and notify users about important business events.
+
+**Main components:** TaskListPage, TaskForm, task status controls, NotificationCenter, Socket.IO client/server; Task and Notification models; task/notification routes, controllers, and services.
+
+**Task fields:** Title/description, assignee, optional company and lead references, due date, status, timestamps, completion metadata. Status values: Pending, In Progress, Completed, Overdue.
+
+**Notification triggers:**
+1. A high-intent company is identified.
+2. A new lead is assigned.
+3. A follow-up task is approaching its due date.
+4. A lead changes status.
+5. A campaign reaches its target.
+
+**Notification data:** Recipient user, type, structured message/payload, related entity reference, read state/read timestamp, creation timestamp.
+
+**Request and realtime flow:**
+1. User creates or updates a task through REST.
+2. Backend validates assignee and related records, then persists the task.
+3. Domain services signal relevant business events.
+4. Notification service writes a notification to MongoDB.
+5. If the recipient has an authenticated Socket.IO connection, server emits to that user's private room.
+6. NotificationCenter loads stored history through `GET /api/notifications`; realtime events update the UI.
+
+Authenticate Socket.IO using the same trusted identity mechanism as HTTP. Derive the recipient room from the verified user identity; never accept arbitrary room subscriptions from the client. MongoDB remains the durable notification history, even if the user is offline. Persist before emitting. Overdue status can be derived from due date and completion state or maintained by a scheduled job; use one authoritative approach.
+
+## 5. Database collections and relationships
+
+The project brief identifies these collections:
+
+| Collection | Responsibility | Main relationships |
+|---|---|---|
+| Users | Application users and roles | Referenced by Leads, Tasks, Campaigns, Notifications |
+| Companies | Target business accounts | Parent/reference for Contacts, Leads, Activities, CampaignAccounts |
+| Contacts | People at companies | References Companies |
+| Leads | Sales opportunities | References Companies, Contacts, Users |
+| Activities | Website activity records | References Companies and/or visitor/session identity |
+| Campaigns | Marketing campaigns | References creator User |
+| CampaignAccounts | Companies associated with campaigns | References Campaigns and Companies |
+| Tasks | Follow-up tasks | References Users, optionally Companies and Leads |
+| Notifications | User notifications | References recipient User and related records |
+
+Use Mongoose references where appropriate, required-field validation, timestamps, suitable indexes, and avoid unnecessary duplication. The exact schema and cardinality should be finalized before full backend development.
+
+## 6. Application pages
+
+Expected pages include Login, Register, Dashboard, Companies, Company Details, Contacts, Leads, Campaigns, Campaign Details, Tasks, Notifications, User Management, and Profile. Frontend route guards improve navigation, while backend middleware enforces real permissions.
+
+## 7. Security and reliability baseline
+
+- Hash passwords; never store plaintext credentials.
+- Protect private APIs and enforce role plus record-level authorization.
+- Validate all request data on the backend.
+- Store secrets in environment variables or a secret manager.
+- Do not expose sensitive fields in API responses.
+- Validate MongoDB ObjectIds and handle missing records.
+- Use centralized error handling and consistent HTTP status codes.
+- Apply server-side pagination and safe allowlisted sorting.
+- Add appropriate indexes and avoid unnecessary database/API work.
+- Keep business logic in services rather than route definitions.
+- Never commit passwords, API keys, database credentials, signing keys, or tokens. Include only a sanitized `.env.example`.
+
+## 8. Testing strategy
+
+Test registration and invalid input; login success/failure; unauthorized API calls; expired/tampered credentials; role and record-level permissions; company CRUD/search/filter/pagination; contact and lead relationships; lead stage updates and assignment; activity ingestion and duplicate events; score weights, thresholds, and cap; campaign audience selection and metrics; dashboard aggregations and visibility; task lifecycle; notification triggers; Socket.IO authentication and private-room isolation.
+
+Use Postman for backend API testing and verify that the frontend handles failed requests, loading states, empty datasets, and validation messages.
+
+## 9. Architecture decisions still to finalize
+
+The supplied requirements do not specify the exact JWT storage/transport and refresh-token strategy, token lifetime/revocation mechanism, password-reset process, exact schema fields beyond the listed requirements, repeated-visit detection window, campaign audience snapshot semantics, or production deployment topology. These must be chosen during implementation and then updated here based on the actual source code.
+
+## 10. Requirements reference
+
+This document is based on the supplied **MarketPulse — AI-Powered B2B Sales & Marketing Intelligence Platform** project brief. It describes the requested MERN stack, eight functional modules, roles, collections, initial REST endpoints, security requirements, testing expectations, and educational-project scope. It should be revised as the implementation evolves.
