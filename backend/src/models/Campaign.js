@@ -17,6 +17,7 @@ const campaignSchema = new mongoose.Schema({
   audienceCriteria: { type: audienceSchema, required: true },
   audienceSnapshotAt: { type: Date, default: null },
   audienceCount: { type: Number, min: 0, default: 0 },
+  targetCount: { type: Number, min: 0, max: 1000000, default: 0 },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true, optimisticConcurrency: true });

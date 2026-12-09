@@ -5,6 +5,7 @@ import Company from "../models/Company.js";
 import Lead from "../models/Lead.js";
 import { httpError } from "../utils/httpError.js";
 import { findAudience, snapshotAudience } from "./campaign-audience.service.js";
+import { createNotification } from "./notification.service.js";
 
 const canManage = (user) => ["Admin", "Marketing Manager"].includes(user.role);
 function assertManager(user) {
@@ -37,7 +38,7 @@ export async function createCampaign(input, user) {
   validateStatus(input.status, startDate, endDate);
   const campaign = await Campaign.create({
     name: input.name, description: input.description, startDate, endDate,
-    status: input.status, audienceCriteria: input.audienceCriteria,
+    status: input.status, audienceCriteria: input.audienceCriteria, targetCount: input.targetCount ?? 0,
     createdBy: user._id, updatedBy: user._id
   });
   try {
@@ -46,6 +47,7 @@ export async function createCampaign(input, user) {
     await Campaign.deleteOne({ _id: campaign._id });
     throw error;
   }
+  await notifyCampaignTarget(campaign);
   return campaign;
 }
 export async function listCampaigns(user) {
@@ -77,6 +79,7 @@ export async function updateCampaign(id, input, user) {
     await CampaignAccount.deleteMany({ campaign: id });
     await snapshotAudience({ campaign, criteria: campaign.audienceCriteria, CampaignAccount });
   }
+  await notifyCampaignTarget(campaign);
   return campaign;
 }
 export async function deleteCampaign(id, user) {
@@ -96,6 +99,7 @@ export async function refreshAudience(id, input, user) {
   const result = await snapshotAudience({ campaign, criteria: campaign.audienceCriteria, selectedCompanyIds: input?.selectedCompanyIds, CampaignAccount });
   campaign.updatedBy = user._id;
   await campaign.save();
+  await notifyCampaignTarget(campaign);
   return { campaign, audience: result };
 }
 export async function addCampaignCompany(id, companyId, user) {
@@ -124,6 +128,7 @@ export async function addCampaignCompany(id, companyId, user) {
   campaign.audienceSnapshotAt = new Date();
   campaign.updatedBy = user._id;
   await campaign.save();
+  await notifyCampaignTarget(campaign);
   return { campaignAccount: await CampaignAccount.findOne({ campaign: id, company: companyId }).lean() };
 }
 export async function removeCampaignCompany(id, companyId, user) {
@@ -174,4 +179,16 @@ export async function campaignPerformance(id) {
     convertedCompanies: converted,
     conversionRate: targeted ? Number((converted / targeted * 100).toFixed(2)) : 0
   };
+}
+
+async function notifyCampaignTarget(campaign) {
+  if (!campaign.targetCount || campaign.audienceCount < campaign.targetCount) return null;
+  return createNotification({
+    recipient: campaign.createdBy, type: "CAMPAIGN_TARGET_REACHED",
+    title: "Campaign target reached",
+    message: `${campaign.name} reached its target of ${campaign.targetCount} companies.`,
+    entityType: "Campaign", entityId: campaign._id,
+    payload: { campaignId: String(campaign._id), targetCount: campaign.targetCount, audienceCount: campaign.audienceCount },
+    dedupeKey: `campaign-target:${campaign._id}:${campaign.targetCount}`
+  });
 }

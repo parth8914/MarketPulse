@@ -21,6 +21,7 @@ export const campaignCreateSchema = z.object({
   endDate: dateOnly,
   status: z.enum(CAMPAIGN_STATUSES).optional().default("Draft"),
   audienceCriteria: criteria,
+  targetCount: z.coerce.number().int().min(0).max(1000000).optional().default(0),
   selectedCompanyIds: z.array(objectId).max(500).optional()
 }).strict().refine((value) => value.startDate <= value.endDate, {
   message: "endDate must be on or after startDate", path: ["endDate"]
@@ -32,7 +33,8 @@ export const campaignUpdateSchema = z.object({
   startDate: dateOnly.optional(),
   endDate: dateOnly.optional(),
   status: z.enum(CAMPAIGN_STATUSES).optional(),
-  audienceCriteria: criteria.optional()
+  audienceCriteria: criteria.optional(),
+  targetCount: z.coerce.number().int().min(0).max(1000000).optional()
 }).strict().refine((value) => Object.keys(value).length > 0, "At least one field is required");
 
 export const campaignIdSchema = z.object({ id: objectId });

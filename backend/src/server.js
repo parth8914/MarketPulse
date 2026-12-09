@@ -2,9 +2,13 @@ import http from "node:http";
 import { env } from "./config/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { createApp } from "./app.js";
+import { initializeSocketServer, closeSocketServer } from "./realtime/socket.js";
+import { runDueTaskReminders } from "./services/task.service.js";
 
 const app = createApp({ allowedOrigins: env.allowedOrigins });
 const server = http.createServer(app);
+initializeSocketServer(server, { allowedOrigins: env.allowedOrigins });
+let reminderTimer = null;
 
 let isShuttingDown = false;
 
@@ -13,6 +17,8 @@ async function shutdown(signal) {
   isShuttingDown = true;
   console.info(`${signal} received. Shutting down gracefully...`);
 
+  if (reminderTimer) clearInterval(reminderTimer);
+  closeSocketServer();
   server.close(async (serverError) => {
     try {
       await disconnectDatabase();
@@ -35,6 +41,9 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 try {
   await connectDatabase(env.MONGODB_URI);
+  await runDueTaskReminders().catch((error) => console.error("Initial task reminder scan failed:", error));
+  reminderTimer = setInterval(() => runDueTaskReminders().catch((error) => console.error("Task reminder scan failed:", error)), 5 * 60 * 1000);
+  reminderTimer.unref();
   server.listen(env.PORT, () => {
     console.info(`MarketPulse API listening on http://localhost:${env.PORT}`);
     console.info(`Allowed frontend origins: ${env.allowedOrigins.join(", ")}`);

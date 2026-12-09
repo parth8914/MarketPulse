@@ -4,6 +4,7 @@ import Contact from "../models/Contact.js";
 import { httpError } from "../utils/httpError.js";
 import { assertCompanyAccess, assertEligibleAssignee, salesScope } from "./crm-access.service.js";
 import { LEAD_TRANSITIONS, canTransitionLead } from "./lead-workflow.js";
+import { createNotification } from "./notification.service.js";
 
 function checkId(id) { if(!mongoose.isValidObjectId(id)) throw httpError(400,"Invalid lead ID"); }
 function escapeRegex(value) { const slash=String.fromCharCode(92), special=".*+?^"+"$"+"{}()|[]"; return [...value].map(c=>special.includes(c)||c===slash?slash+c:c).join(""); }
@@ -48,6 +49,7 @@ export async function createLead(input,user) {
   await assertEligibleAssignee(assignedTo,user);
   await validateContact(input.company,input.contact,user);
   const lead=await Lead.create({...input,email:input.email||null,assignedTo,createdBy:user._id,stage:"New",history:[{event:"created",to:"New",actor:user._id,details:"Lead created"},{event:"assigned",from:null,to:String(assignedTo),actor:user._id,details:"Initial lead assignment"}]});
+  await createNotification({recipient:assignedTo,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${assignedTo}`});
   return lead;
 }
 export async function updateLead(id,input,user) {
@@ -65,7 +67,9 @@ export async function assignLead(id,assignedTo,user,details) {
   const previous=String(lead.assignedTo);
   lead.assignedTo=target._id;
   lead.history.push({event:"assigned",from:previous,to:String(target._id),actor:user._id,details:details||"Lead reassigned"});
-  await lead.save();return lead;
+  await lead.save();
+  if(previous!==String(target._id)) await createNotification({recipient:target._id,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${lead.history[lead.history.length-1]._id}`});
+  return lead;
 }
 export async function transitionLead(id,nextStage,user,details) {
   if(user.role==="Marketing Manager")throw httpError(403,"You cannot change lead stages");
@@ -73,7 +77,9 @@ export async function transitionLead(id,nextStage,user,details) {
   if(!canTransitionLead(lead.stage,nextStage))throw httpError(409,"Invalid lead-stage transition");
   const previous=lead.stage;lead.stage=nextStage;
   lead.history.push({event:"stage_changed",from:previous,to:nextStage,actor:user._id,details:details||null});
-  await lead.save();return lead;
+  await lead.save();
+  await createNotification({recipient:lead.assignedTo,type:"LEAD_STATUS_CHANGED",title:"Lead status changed",message:`${lead.name}: ${previous} → ${nextStage}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id),from:previous,to:nextStage},dedupeKey:`lead-stage:${lead._id}:${lead.history[lead.history.length-1]._id}`});
+  return lead;
 }
 export async function archiveLead(id,user) {
   if(!["Admin","Sales Manager"].includes(user.role))throw httpError(403,"Only Admins and Sales Managers can archive leads");

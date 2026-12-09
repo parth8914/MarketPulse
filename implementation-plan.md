@@ -1,6 +1,6 @@
 # MarketPulse — Implementation Plan
 
-> Status: Phased implementation roadmap; Phases 1–4 have been scaffolded on feature branches. Runtime verification remains pending.  
+> Status: Phases 1–9 implemented; final Phase 9 CI verification is in progress.  
 > Source of truth: [architecture.md](./architecture.md)  
 > Repository state at plan creation: initial documentation only; subsequent implementation status is recorded by phase below.  
 > Scope: Build the educational B2B sales and marketing intelligence platform described in the architecture. Implemented phase status is recorded in the phase sections and architecture.md.
@@ -495,7 +495,7 @@ Start with a small foundation sprint, not all eight feature modules at once:
 
 ## 9. Definition of done
 
-MarketPulse is ready for its initial release when all eight modules are implemented to the documented scope, role and record-level permissions are enforced server-side, sensitive credentials are handled safely, business metrics are database-backed, activity scoring is duplicate-safe, notifications are durable and user-scoped, tests pass, and the repository documentation accurately reflects the shipped code.
+MarketPulse is ready for its initial release when all nine modules are implemented to the documented scope, role and record-level permissions are enforced server-side, sensitive credentials are handled safely, business metrics are database-backed, activity scoring is duplicate-safe, notifications are durable and user-scoped, tests pass, and the repository documentation accurately reflects the shipped code.
 
 
 ## Phase 5 — Website activity and visitor tracking
@@ -530,3 +530,15 @@ See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md). Ve
 - Role/team scope mirrors CRM: Admin global, Sales Manager direct-report team, Sales Representative self, Marketing Manager company and campaign analytics only.
 - React dashboard includes KPI cards, interactive bar charts, tables, filters, and loading/empty/error states.
 - Documentation: `docs/analytics-dashboard.md`.
+
+
+## Phase 9 — Tasks and Notifications (implemented on feature branch)
+
+- Task CRUD/status APIs with server-side assignee, team-scope, and linked company/lead validation.
+- Pending, In Progress, Completed, and Cancelled lifecycle; Overdue is derived at read time for non-terminal tasks whose due date has passed.
+- Five-minute due-soon scanner with a unique task/due-date reminder key and persisted scan watermark.
+- Durable, recipient-scoped notifications with unique deduplication keys and read/unread endpoints.
+- Lead assignment/status, high-intent threshold, task assignment/due-soon, and campaign audience target triggers.
+- Socket.IO authenticates the existing HttpOnly JWT cookie and persisted session, then joins only the server-derived per-user room.
+- React TaskListPage and NotificationCenter load history over HTTP and receive live notification events; reconnect refreshes history.
+- Documentation: [docs/tasks-notifications.md](./docs/tasks-notifications.md) and [docs/architecture/08-task-management-notifications.md](./docs/architecture/08-task-management-notifications.md).

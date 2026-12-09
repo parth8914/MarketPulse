@@ -6,6 +6,7 @@ import Company from "../models/Company.js";
 import { httpError } from "../utils/httpError.js";
 import { INTENT_SCORING_CONFIG } from "../config/intent-scoring.config.js";
 import { recalculateCompanyIntent } from "./activity-scoring.service.js";
+import { createNotification } from "./notification.service.js";
 
 const SESSION_TTL_DAYS = 30;
 const hash = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -72,7 +73,11 @@ export async function ingestActivity(input, requestOrigin) {
     });
     // Duplicate deliveries never reach this state mutation.
     await updateVisitWindow(session, input.eventType, occurredAt);
+    const before = await Company.findById(company._id).select("intentScore assignedTo name").lean();
     const scoring = await recalculateCompanyIntent(company._id);
+    if (before && (before.intentScore || 0) < 70 && scoring.score >= 70) {
+      await createNotification({ recipient: before.assignedTo, type: "HIGH_INTENT_COMPANY", title: "High-intent company detected", message: `${before.name} reached an intent score of ${scoring.score}.`, entityType: "Company", entityId: company._id, payload: { companyId: String(company._id), intentScore: scoring.score }, dedupeKey: `high-intent:${company._id}` });
+    }
     const visit = input.eventType === "WEBSITE_VISIT"
       ? await VisitorSession.findById(session._id).select("visitCount").lean()
       : null;
