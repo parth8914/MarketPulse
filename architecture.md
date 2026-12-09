@@ -314,6 +314,177 @@ The implementation must decide whether campaign membership is a fixed snapshot o
 
 Authenticate Socket.IO using the same trusted identity mechanism as HTTP. Derive the recipient room from the verified user identity; never accept arbitrary room subscriptions from the client. MongoDB remains the durable notification history, even if the user is offline. Persist before emitting. Overdue status can be derived from due date and completion state or maintained by a scheduled job; use one authoritative approach.
 
+
+
+## 4A. Module architecture diagrams
+
+The diagrams below are Mermaid flowcharts. They describe proposed component boundaries and data flow for each module; they are not source-code-derived runtime traces.
+
+### Module 1 — Authentication and User Management
+
+```mermaid
+flowchart TD
+    A[User] --> B[Login / Register Page]
+    B --> C[Frontend Auth State]
+    C --> D[POST /api/auth/login or /register]
+    D --> E[Express Auth Route]
+    E --> F[Input Validation]
+    F --> G[Auth Service]
+    G --> H{Operation}
+    H -->|Register| I[bcrypt Hash Password]
+    I --> J[(Users Collection)]
+    H -->|Login| K[Compare Password Hash]
+    J --> K
+    K --> L[Issue Signed JWT]
+    L --> M[Client Credential Handling]
+    M --> N[Protected API Request]
+    N --> O[JWT Authentication Middleware]
+    O --> P[Role / Record-Scope Authorization]
+    P --> Q[Controller and Service]
+    Q --> R[(MongoDB)]
+    R --> S[Safe JSON Response]
+    S --> C
+```
+
+### Module 2 — Company and Account Management
+
+```mermaid
+flowchart TD
+    A[Company List / Details UI] --> B[Search, Filter, Sort, Pagination]
+    B --> C[Company REST API]
+    C --> D[Authentication Middleware]
+    D --> E[Role and Record-Scope Check]
+    E --> F[Company Controller]
+    F --> G[Company Service]
+    G --> H[Validate Query or Company Fields]
+    H --> I[(Companies Collection)]
+    I --> J[Company Records + Pagination Metadata]
+    J --> K[Company UI]
+    K --> L[Company Details / Activity Timeline]
+    L --> M[Contacts, Leads and Activities Services]
+```
+
+### Module 3 — Contact and Lead Management
+
+```mermaid
+flowchart TD
+    A[Company / Contact / Lead UI] --> B[Contact or Lead REST API]
+    B --> C[Authentication]
+    C --> D[Role and Record-Scope Authorization]
+    D --> E[Contact / Lead Controller]
+    E --> F[Contact / Lead Service]
+    F --> G{Validate Relationships}
+    G --> H[(Companies Collection)]
+    G --> I[(Users Collection: Assignees)]
+    G --> J[(Contacts Collection)]
+    F --> K[(Leads Collection)]
+    K --> L[Lead Status / Assignment Event]
+    L --> M[Task and Notification Services]
+    K --> N[Lead List and Pipeline UI]
+```
+
+### Module 4 — Website Activity and Visitor Tracking
+
+```mermaid
+flowchart TD
+    A[Demonstration ERP Website] --> B[Tracked Page / Download / Enquiry]
+    B --> C[Event Client + Session ID]
+    C --> D[POST /api/activities]
+    D --> E[Activity Route]
+    E --> F[Payload and Event Validation]
+    F --> G[Company / Visitor Association]
+    G --> H[Activity Service]
+    H --> I[(Activities Collection)]
+    H --> J[Intent Scoring Service]
+    I --> K[Company Activity Timeline]
+    J --> L[Company Score Update]
+    L --> M[(Companies Collection)]
+```
+
+### Module 5 — Buying Intent Scoring Engine
+
+```mermaid
+flowchart TD
+    A[Validated Activity Event] --> B[Scoring Service]
+    B --> C[Check Processed Event / Idempotency]
+    C --> D{Already Processed?}
+    D -->|Yes| E[Skip Duplicate]
+    D -->|No| F[Map Event Type to Points]
+    F --> G[Apply Score Update Atomically]
+    G --> H[Cap Score at 100]
+    H --> I[Derive Low / Medium / High Intent]
+    I --> J[(Companies Collection)]
+    I --> K[Store or Build Score Breakdown]
+    J --> L[Company List / Details UI]
+    K --> L
+    I --> M{High Intent?}
+    M -->|Yes| N[Notification Service]
+```
+
+### Module 6 — Marketing Campaign Management
+
+```mermaid
+flowchart TD
+    A[Marketing Manager] --> B[Campaign UI]
+    B --> C[Campaign REST API]
+    C --> D[Authentication and Role Check]
+    D --> E[Campaign Controller]
+    E --> F[Campaign Service]
+    F --> G[Validate Campaign Criteria]
+    G --> H[Audience Query Service]
+    H --> I[(Companies Collection)]
+    I --> J[Matching Target Accounts]
+    J --> K[(CampaignAccounts Collection)]
+    F --> L[(Campaigns Collection)]
+    K --> M[Campaign Details]
+    L --> M
+    M --> N[Campaign Analytics]
+    N --> O[Enquiries / Converted Leads / Conversion Rate]
+```
+
+### Module 7 — Analytics Dashboard
+
+```mermaid
+flowchart TD
+    A[Dashboard Page] --> B[GET /api/analytics/dashboard]
+    B --> C[Authentication]
+    C --> D[Role and Data-Scope Authorization]
+    D --> E[Analytics Controller]
+    E --> F[Analytics Service]
+    F --> G[MongoDB Aggregation Pipelines]
+    G --> H[(Companies)]
+    G --> I[(Contacts)]
+    G --> J[(Leads)]
+    G --> K[(Campaigns and CampaignAccounts)]
+    H --> L[Metrics and Chart Series]
+    I --> L
+    J --> L
+    K --> L
+    L --> M[Safe Dashboard JSON]
+    M --> N[KPI Cards and Charts]
+```
+
+### Module 8 — Task Management and Notifications
+
+```mermaid
+flowchart TD
+    A[Task UI / Domain Event] --> B[Task or Domain REST Service]
+    B --> C[Authentication and Authorization]
+    C --> D[Task / Domain Service]
+    D --> E[(Tasks Collection)]
+    D --> F[Domain Event]
+    F --> G[Notification Service]
+    G --> H[(Notifications Collection)]
+    G --> I[Socket.IO Server]
+    J[Authenticated User Socket] --> I
+    I --> K[Private User Room]
+    K --> L[Live Notification in UI]
+    H --> M[GET /api/notifications]
+    M --> N[Notification Center / History]
+    E --> O[Task List and Status UI]
+```
+
+
 ## 5. Database collections and relationships
 
 The project brief identifies these collections:
