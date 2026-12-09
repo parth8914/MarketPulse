@@ -6,7 +6,7 @@ import { httpError } from "../utils/httpError.js";
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
-  password: z.string().min(12).max(128)
+  password: z.string().min(12).refine(v => Buffer.byteLength(v, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes")
 }).strict();
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -14,7 +14,7 @@ const loginSchema = z.object({
 }).strict();
 const passwordSchema = z.object({
   currentPassword: z.string().min(1).max(128),
-  newPassword: z.string().min(12).max(128)
+  newPassword: z.string().min(12).refine(v => Buffer.byteLength(v, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes")
 }).strict();
 
 function parse(schema, data) {
