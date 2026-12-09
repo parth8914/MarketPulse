@@ -8,26 +8,22 @@ const isManager = (user) => user.role === "Sales Manager";
 const isRep = (user) => user.role === "Sales Representative";
 const isMarketing = (user) => user.role === "Marketing Manager";
 
-export async function companyScope(user, { write = false } = {}) {
-  if (isAdmin(user)) return {};
+export async function companyScope(user) {
+  if (isAdmin(user) || isMarketing(user)) return {};
   if (isManager(user)) {
     const reports = await User.find({ manager: user._id, isActive: true }).select("_id").lean();
-    const ids = [user._id, ...reports.map((item) => item._id)];
-    return { assignedTo: { $in: ids } };
+    return { assignedTo: { $in: [user._id, ...reports.map((item) => item._id)] } };
   }
   if (isRep(user)) return { assignedTo: user._id };
-  if (isMarketing(user) && !write) return {};
   throw httpError(403, "You do not have permission to access company records");
 }
-
 function ensureObjectId(id) {
   if (!mongoose.isValidObjectId(id)) throw httpError(400, "Invalid company ID");
 }
-async function findScopedCompany(id, user, { includeArchived = false, write = false } = {}) {
+async function findScopedCompany(id, user) {
   ensureObjectId(id);
-  const scope = await companyScope(user, { write });
-  const filter = { _id: id, ...scope, ...(includeArchived ? {} : { isArchived: false }) };
-  const company = await Company.findOne(filter);
+  const scope = await companyScope(user);
+  const company = await Company.findOne({ _id: id, ...scope, isArchived: false });
   if (!company) throw httpError(404, "Company not found");
   return company;
 }
@@ -48,7 +44,6 @@ async function canAssignTo(user, targetId) {
   }
   throw httpError(403, "You cannot change company assignment");
 }
-
 export async function listCompanies(user, query) {
   const filter = { isArchived: false, ...(await companyScope(user)) };
   if (query.search) {
@@ -61,7 +56,7 @@ export async function listCompanies(user, query) {
     if (query.minIntent !== undefined) filter.intentScore.$gte = query.minIntent;
     if (query.maxIntent !== undefined) filter.intentScore.$lte = query.maxIntent;
   }
-  const page = query.page, limit = query.limit;
+  const { page, limit } = query;
   const sort = { [query.sortBy]: query.sortOrder === "asc" ? 1 : -1, _id: 1 };
   const [items, total] = await Promise.all([
     Company.find(filter).sort(sort).skip((page - 1) * limit).limit(limit)
@@ -70,21 +65,18 @@ export async function listCompanies(user, query) {
   ]);
   return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 } };
 }
-
 export async function getCompany(id, user) {
   const company = await findScopedCompany(id, user);
   return company.populate([{ path: "assignedTo", select: "name email role" }, { path: "createdBy", select: "name email" }]);
 }
-
 export async function createCompany(input, user) {
   if (isMarketing(user)) throw httpError(403, "Marketing Managers have read-only company access");
+  if (isAdmin(user) && !input.assignedTo) throw httpError(400, "Admin must assign the company to an active sales user");
   let assignedTo = user._id;
   if (input.assignedTo) {
+    if (isRep(user) && String(input.assignedTo) !== String(user._id)) throw httpError(403, "Sales Representatives can create only records assigned to themselves");
     await canAssignTo(user, input.assignedTo);
     assignedTo = input.assignedTo;
-  }
-  if (isRep(user) && input.assignedTo && String(input.assignedTo) !== String(user._id)) {
-    throw httpError(403, "Sales Representatives can create only records assigned to themselves");
   }
   if (isAdmin(user) || isManager(user)) {
     const target = await User.findById(assignedTo).select("role isActive");
@@ -93,26 +85,24 @@ export async function createCompany(input, user) {
   const { assignedTo: _ignored, ...data } = input;
   return Company.create({ ...data, assignedTo, createdBy: user._id });
 }
-
 export async function updateCompany(id, input, user) {
   if (isMarketing(user)) throw httpError(403, "Marketing Managers have read-only company access");
-  const company = await findScopedCompany(id, user, { write: true });
+  if (isRep(user) && input.assignedTo !== undefined) throw httpError(403, "Sales Representatives cannot reassign companies");
+  const company = await findScopedCompany(id, user);
   if (input.assignedTo !== undefined) {
     await canAssignTo(user, input.assignedTo);
     const target = await User.findById(input.assignedTo).select("role isActive");
     validateAssignmentRole(target);
     company.assignedTo = input.assignedTo;
   }
-  if (isRep(user) && input.assignedTo !== undefined) throw httpError(403, "Sales Representatives cannot reassign companies");
   const { assignedTo: _ignored, ...data } = input;
   Object.assign(company, data);
   await company.save();
   return company;
 }
-
 export async function archiveCompany(id, user) {
   if (isMarketing(user) || isRep(user)) throw httpError(403, "Only Admins and Sales Managers can archive companies");
-  const company = await findScopedCompany(id, user, { write: true });
+  const company = await findScopedCompany(id, user);
   company.isArchived = true;
   company.archivedAt = new Date();
   company.archivedBy = user._id;
