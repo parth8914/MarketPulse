@@ -158,12 +158,13 @@ export async function recordCampaignConversion(id, companyId, leadId, user) {
   return membership;
 }
 export async function campaignPerformance(id) {
+  const campaign = await Campaign.findById(id).select("endDate").lean();
   const accounts = await CampaignAccount.find({ campaign: id }).select("company addedAt conversionLead").lean();
   const targeted = accounts.length;
   const companyIds = accounts.map((item) => item.company);
   let enquiries = 0;
   if (companyIds.length) {
-    const clauses = accounts.map((item) => ({ company: item.company, createdAt: { $gte: item.addedAt } }));
+    const clauses = accounts.map((item) => ({ company: item.company, createdAt: { $gte: item.addedAt, $lte: campaign.endDate } }));
     enquiries = await Lead.countDocuments({ isArchived: false, $or: clauses });
   }
   const converted = accounts.filter((item) => item.conversionLead).length;
