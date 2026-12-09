@@ -59,4 +59,4 @@ export function initializeSocketServer(httpServer, { allowedOrigins = [] } = {})
   return io;
 }
 export function getSocketServer() { return ioInstance; }
-export function closeSocketServer() { ioInstance?.close(); ioInstance = null; }
+export function closeSocketServer() { ioInstance?.disconnectSockets(true); ioInstance = null; }
