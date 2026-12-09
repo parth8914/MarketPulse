@@ -13,7 +13,7 @@ export async function companyScope(user) {
   const access = companyAccessKind(user.role);
   if (access === "global" || access === "read-only-global") return {};
   if (access === "team") {
-    const reports = await User.find({ manager: user._id, isActive: true }).select("_id").lean();
+    const reports = await User.find({ manager: user._id, isActive: true, role: { $in: ["Sales Representative", "Sales Manager"] } }).select("_id").lean();
     return { assignedTo: { $in: [user._id, ...reports.map((item) => item._id)] } };
   }
   if (access === "assigned") return { assignedTo: user._id };
