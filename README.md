@@ -45,6 +45,25 @@ AI/
 - MongoDB running locally, or a MongoDB connection URI from a hosted deployment.
 - Git.
 
+## Quick start (root scripts)
+
+From the repository root, install all dependencies and run both applications:
+
+```bash
+npm install
+npm run install:all
+npm run dev
+```
+
+This starts the API on `http://localhost:5000` and the frontend on `http://localhost:5173`. Configure `backend/.env` and `frontend/.env` as described below before starting. The root `npm install` installs the development process runner; `npm run install:all` installs each application.
+
+To run backend tests or build the frontend from the root:
+
+```bash
+npm test
+npm run build
+```
+
 ## 1. Clone the repository
 
 ```bash
