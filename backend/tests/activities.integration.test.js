@@ -43,7 +43,9 @@ test("visitor sessions bind to company and duplicate event delivery is idempoten
       { company: company._id, visitorSession: sessionDoc._id, eventId: "visit-" + suffix + "-0001", eventType: "WEBSITE_VISIT", pagePath: "/", occurredAt: baseTime, scoreWeight: 0 },
       { company: company._id, visitorSession: sessionDoc._id, eventId: "visit-" + suffix + "-0002", eventType: "WEBSITE_VISIT", pagePath: "/", occurredAt: new Date(baseTime.getTime() + 31 * 60 * 1000), scoreWeight: 0 }
     ]);
-    const rescored = await recalculateCompanyIntent(company._id);
+    const concurrentScores = await Promise.all(Array.from({ length: 5 }, () => recalculateCompanyIntent(company._id)));
+    const rescored = concurrentScores[0];
+    assert.ok(concurrentScores.every(item => item.score === 60 && item.version === 6));
     assert.equal(rescored.score, 60);
     assert.equal(rescored.intentLevel, "Medium");
     assert.equal(rescored.breakdown.repeatedWebsiteVisits.count, 1);
