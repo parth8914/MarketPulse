@@ -10,7 +10,7 @@ const canManage = (user) => ["Admin", "Marketing Manager"].includes(user.role);
 function assertManager(user) {
   if (!canManage(user)) throw httpError(403, "Only Admins and Marketing Managers can manage campaigns");
 }
-function asDate(value) { return new Date(value + "T00:00:00.000Z"); }
+function asDate(value, endOfDay = false) { const date = new Date(value + "T00:00:00.000Z"); if (endOfDay) date.setUTCHours(23, 59, 59, 999); return date; }
 function validateStatus(status, startDate, endDate) {
   if (!CAMPAIGN_STATUSES.includes(status)) throw httpError(400, "Invalid campaign status");
   const now = new Date();
@@ -33,7 +33,7 @@ export async function previewAudience(criteria, selectedCompanyIds) {
 }
 export async function createCampaign(input, user) {
   assertManager(user);
-  const startDate = asDate(input.startDate), endDate = asDate(input.endDate);
+  const startDate = asDate(input.startDate), endDate = asDate(input.endDate, true);
   validateStatus(input.status, startDate, endDate);
   const campaign = await Campaign.create({
     name: input.name, description: input.description, startDate, endDate,
@@ -67,7 +67,7 @@ export async function updateCampaign(id, input, user) {
   const campaign = await getCampaignOr404(id);
   if (campaign.status !== "Draft") throw httpError(409, "Only Draft campaigns can be edited");
   const startDate = input.startDate ? asDate(input.startDate) : campaign.startDate;
-  const endDate = input.endDate ? asDate(input.endDate) : campaign.endDate;
+  const endDate = input.endDate ? asDate(input.endDate, true) : campaign.endDate;
   if (startDate > endDate) throw httpError(400, "endDate must be on or after startDate");
   const status = input.status ?? campaign.status;
   validateStatus(status, startDate, endDate);
