@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LEAD_STAGES } from "../models/Lead.js";
 
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i, "Invalid MongoDB ObjectId");
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid MongoDB ObjectId");
 const nullableText = (max) => z.string().trim().max(max).nullable().optional();
 export const leadCreateSchema = z.object({
   name: z.string().trim().min(2).max(160),
