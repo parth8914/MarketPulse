@@ -2,24 +2,20 @@ import Notification from "../models/Notification.js";
 import { getSocketServer } from "../realtime/socket.js";
 
 export async function createNotification(input) {
-  // The unique dedupe key is the cross-process idempotency boundary.
+  // MongoDB's unique dedupeKey is the idempotency boundary across workers.
   let notification;
   let created = false;
   try {
-    notification = await Notification.findOneAndUpdate(
-      { dedupeKey: input.dedupeKey },
-      { $setOnInsert: input },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    created = notification.createdAt?.getTime() === notification.updatedAt?.getTime();
+    notification = await Notification.create(input);
+    created = true;
   } catch (error) {
     if (error.code !== 11000) throw error;
     notification = await Notification.findOne({ dedupeKey: input.dedupeKey });
   }
-  // Emit only after MongoDB has acknowledged persistence. Clients cannot pick rooms.
-  if (notification) {
+  // Persist first; Socket.IO is an optimization, never the source of truth.
+  if (notification && created) {
     const io = getSocketServer();
-    if (io && created) io.to(`user:${notification.recipient}`).emit("notification:new", notification.toObject());
+    if (io) io.to(`user:${notification.recipient}`).emit("notification:new", notification.toObject());
   }
   return notification;
 }
@@ -37,12 +33,10 @@ export async function listNotifications(userId, { unreadOnly = false, page = 1, 
 export async function markNotificationRead(id, userId) {
   const notification = await Notification.findOneAndUpdate(
     { _id: id, recipient: userId, readAt: null },
-    { $set: { readAt: new Date() } },
-    { new: true }
+    { $set: { readAt: new Date() } }, { new: true }
   );
   if (notification) return notification;
-  const existing = await Notification.findOne({ _id: id, recipient: userId });
-  return existing || null;
+  return Notification.findOne({ _id: id, recipient: userId });
 }
 
 export async function markAllNotificationsRead(userId) {
