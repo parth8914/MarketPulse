@@ -97,6 +97,21 @@ function emptyLeadStages() {
   return LEAD_STAGES.map((stage) => ({ status: stage, count: 0 }));
 }
 
+export function buildCampaignPerformancePipeline(range) {
+  return [
+    { $match: { startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } } },
+    { $lookup: { from: "campaignaccounts", localField: "_id", foreignField: "campaign", as: "accounts" } },
+    { $project: {
+      name: 1, status: 1,
+      targetedCompanies: { $size: "$accounts" },
+      convertedCompanies: { $size: { $filter: { input: "$accounts", as: "account", cond: { $ne: ["$$account.conversionLead", null] } } } }
+    } },
+    { $addFields: { conversionRate: { $cond: [{ $gt: ["$targetedCompanies", 0] }, { $multiply: [{ $divide: ["$convertedCompanies", "$targetedCompanies"] }, 100] }, 0] } } },
+    { $sort: { targetedCompanies: -1, name: 1 } },
+    { $limit: 20 }
+  ];
+}
+
 export async function getDashboardAnalytics(user, query = {}) {
   const capabilities = analyticsCapabilities(user.role);
   if (!capabilities.salesAnalytics && !capabilities.marketingAnalytics) {
@@ -167,18 +182,7 @@ export async function getDashboardAnalytics(user, query = {}) {
 
   const marketingTasks = capabilities.marketingAnalytics ? [
     aggregate(Campaign, [{ $match: { status: "Active", startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } } }, { $count: "count" }]),
-    aggregate(Campaign, [
-      { $match: { startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } } },
-      { $lookup: { from: "campaignaccounts", localField: "_id", foreignField: "campaign", as: "accounts" } },
-      { $project: {
-        name: 1, status: 1,
-        targetedCompanies: { $size: "$accounts" },
-        convertedCompanies: { $size: { $filter: { input: "$accounts", as: "account", cond: { $ne: ["$account.conversionLead", null] } } } }
-      } },
-      { $addFields: { conversionRate: { $cond: [{ $gt: ["$targetedCompanies", 0] }, { $multiply: [{ $divide: ["$convertedCompanies", "$targetedCompanies"] }, 100] }, 0] } } },
-      { $sort: { targetedCompanies: -1, name: 1 } },
-      { $limit: 20 }
-    ])
+    aggregate(Campaign, buildCampaignPerformancePipeline(range))
   ] : [];
 
   const [companyTotalRows, highIntentTotalRows, companiesByIndustry, highIntentCompanies] = await Promise.all(companyTasks);
