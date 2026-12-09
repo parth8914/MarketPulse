@@ -520,3 +520,13 @@ This document is based on the supplied **MarketPulse — AI-Powered B2B Sales & 
 - Marketing Managers can read the company directory for audience research but cannot mutate or archive company records.
 - Company DELETE is a soft archive. No cascade is performed because future Contacts, Leads, Activities, and CampaignAccounts may reference the company.
 - Company CRUD initializes intent score to zero and intent level to Low. The future Activity/Scoring module is the only intended writer of those fields.
+
+
+## Implemented Phase 7 decisions — Marketing Campaign Management
+
+- Campaign write access is restricted to Admin and Marketing Manager on every API route; frontend role checks are presentational only.
+- Audience eligibility is evaluated server-side against non-archived Companies and exact industry/location/size plus minimum intent score. Selected company IDs are an intersection filter, never an authorization grant.
+- CampaignAccount stores an immutable company snapshot and a unique (campaign, company) index. Membership is editable only while Draft and frozen after activation.
+- Campaign dates use UTC calendar dates. Active requires the current UTC date inside the range; Completed requires the end date to have passed.
+- Conversion attribution is explicit: only a Converted Lead for a member company, created after membership and inside the campaign date range, may be attributed. One company conversion is counted per campaign; the same company can be attributed to multiple campaigns.
+- See docs/marketing-campaigns.md for endpoint contracts and reporting definitions.
