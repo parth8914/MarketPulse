@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-const uri = process.env.MONGODB_TEST_URI;
+const uri = process.env.MONGODB_TASKS_TEST_URI || process.env.MONGODB_TEST_URI;
 test("task assignment persists notifications and notification history is recipient-only", { skip: !uri }, async () => {
   const mongoose = (await import("mongoose")).default;
   const { connectDatabase, disconnectDatabase } = await import("../src/config/database.js");
