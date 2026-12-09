@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 
 const blank = { name: "", website: "", industry: "", location: "", size: "Small", status: "Prospect", employeeCount: "", annualRevenue: "" };
-export default function CompanyForm({ initialValue, canAssign, onSubmit, onCancel, busy = false }) {
+export default function CompanyForm({ initialValue, canAssign = false, onSubmit, onCancel, busy = false }) {
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
-  useEffect(() => { if (initialValue) setForm({ ...blank, ...initialValue, employeeCount: initialValue.employeeCount ?? "", annualRevenue: initialValue.annualRevenue ?? "" }); }, [initialValue]);
+  useEffect(() => {
+    if (!initialValue) return;
+    setForm({ ...blank, ...initialValue,
+      assignedTo: typeof initialValue.assignedTo === "object" ? initialValue.assignedTo?._id || "" : initialValue.assignedTo || "",
+      employeeCount: initialValue.employeeCount ?? "", annualRevenue: initialValue.annualRevenue ?? ""
+    });
+  }, [initialValue]);
   function change(event) { setForm((current) => ({ ...current, [event.target.name]: event.target.value })); }
   async function submit(event) {
     event.preventDefault(); setError("");
     const payload = { ...form, employeeCount: form.employeeCount === "" ? null : Number(form.employeeCount), annualRevenue: form.annualRevenue === "" ? null : Number(form.annualRevenue) };
-    delete payload.intentScore; delete payload.intentLevel;
+    delete payload.intentScore; delete payload.intentLevel; delete payload.createdBy; delete payload.isArchived; delete payload.archivedAt; delete payload.archivedBy; delete payload._id; delete payload.createdAt; delete payload.updatedAt;
+    if (!canAssign || !payload.assignedTo) delete payload.assignedTo;
     try { await onSubmit(payload); } catch (e) { setError(e.message || "Unable to save company"); }
   }
   return <form className="company-form" onSubmit={submit}>
