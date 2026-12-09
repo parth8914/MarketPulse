@@ -58,3 +58,47 @@ Company CRUD schemas are strict and reject `intentScore`, `intentLevel`, ownersh
 - 403: authenticated user lacks role or assignment permission.
 - 404: no company exists in the caller's permitted scope.
 - 500: unexpected server error (sanitized by shared error middleware).
+
+## Example: create a company
+
+```http
+POST /api/companies
+Content-Type: application/json
+X-CSRF-Token: <csrf-token>
+Cookie: mp_session=<http-only-session-cookie>
+```
+
+```json
+{
+  "name": "ABC Technologies",
+  "industry": "Technology",
+  "location": "Vadodara",
+  "size": "Medium",
+  "status": "Prospect"
+}
+```
+
+A Sales Representative creates a record assigned to themselves. A Sales Manager may include an active direct report's ObjectId in assignedTo. An Admin must include an active Sales Manager or Sales Representative's ObjectId. Marketing Managers receive 403 on create.
+
+Successful response (server-generated fields abbreviated):
+
+```json
+{
+  "success": true,
+  "data": {
+    "company": {
+      "_id": "…",
+      "name": "ABC Technologies",
+      "industry": "Technology",
+      "location": "Vadodara",
+      "size": "Medium",
+      "status": "Prospect",
+      "intentScore": 0,
+      "intentLevel": "Low",
+      "isArchived": false,
+      "createdAt": "…",
+      "updatedAt": "…"
+    }
+  }
+}
+```
