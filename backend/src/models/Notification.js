@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 export const NOTIFICATION_TYPES = [
-  "HIGH_INTENT_COMPANY", "LEAD_ASSIGNED", "TASK_DUE_SOON",
+  "HIGH_INTENT_COMPANY", "LEAD_ASSIGNED", "TASK_ASSIGNED", "TASK_DUE_SOON",
   "LEAD_STATUS_CHANGED", "CAMPAIGN_TARGET_REACHED"
 ];
 const notificationSchema = new mongoose.Schema({
