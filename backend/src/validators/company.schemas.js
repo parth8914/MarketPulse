@@ -9,8 +9,8 @@ export const companyCreateSchema = z.object({
   website: z.string().trim().url().max(2048).optional().or(z.literal("")),
   industry: z.string().trim().min(2).max(100),
   location: z.string().trim().min(2).max(160),
-  employeeCount: z.coerce.number().int().min(0).max(100000000).optional().nullable(),
-  annualRevenue: z.coerce.number().min(0).max(1000000000000000).optional().nullable(),
+  employeeCount: z.union([z.null(), z.coerce.number().int().min(0).max(100000000)]).optional(),
+  annualRevenue: z.union([z.null(), z.coerce.number().min(0).max(1000000000000000)]).optional(),
   size: z.enum(COMPANY_SIZES),
   status: z.enum(COMPANY_STATUSES).default("Prospect"),
   assignedTo: objectId.optional()
@@ -21,8 +21,8 @@ export const companyUpdateSchema = z.object({
   website: z.string().trim().url().max(2048).optional().or(z.literal("")).nullable(),
   industry: z.string().trim().min(2).max(100).optional(),
   location: z.string().trim().min(2).max(160).optional(),
-  employeeCount: z.coerce.number().int().min(0).max(100000000).optional().nullable(),
-  annualRevenue: z.coerce.number().min(0).max(1000000000000000).optional().nullable(),
+  employeeCount: z.union([z.null(), z.coerce.number().int().min(0).max(100000000)]).optional(),
+  annualRevenue: z.union([z.null(), z.coerce.number().min(0).max(1000000000000000)]).optional(),
   size: z.enum(COMPANY_SIZES).optional(),
   status: z.enum(COMPANY_STATUSES).optional(),
   assignedTo: objectId.optional()
