@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, Phase 4 contact/lead management, Phase 5 website activity tracking, and Phase 6 buying-intent scoring.
+MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, Phase 4 contact/lead management, Phase 5 website activity tracking, and Phase 6 buying-intent scoring, Phase 7 marketing campaign management, and Phase 8 analytics dashboard.
 
 ## Technology
 
@@ -350,3 +350,8 @@ See [docs/intent-scoring.md](./docs/intent-scoring.md) for formulas, API behavio
 ## Phase 7 — Marketing Campaign Management
 
 Phase 7 adds authorized campaign CRUD, server-side audience filtering by industry/location/size/minimum intent, frozen CampaignAccount audience snapshots, unique campaign-company membership, explicit Converted Lead attribution, campaign performance metrics, and React campaign/audience-builder screens. Only Admin and Marketing Manager roles can manage campaigns. See [docs/marketing-campaigns.md](./docs/marketing-campaigns.md) for lifecycle, snapshot semantics, attribution rules, endpoints, and examples.
+
+
+## Phase 8 — Analytics Dashboard
+
+Phase 8 adds a database-driven analytics dashboard with MongoDB aggregation pipelines for lead status, monthly lead generation, companies by industry, high-intent companies, campaign performance, and sales representative performance. KPI formulas, role/team visibility, timezone-aware date filtering, query limits, and index strategy are documented in [docs/analytics-dashboard.md](./docs/analytics-dashboard.md).

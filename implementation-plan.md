@@ -520,3 +520,13 @@ See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md). Ve
 - Explicit campaign-specific attribution for Converted Leads and performance metrics.
 - React campaign list, creation form, audience builder/preview, detail, performance, and conversion attribution.
 - Documentation: docs/marketing-campaigns.md.
+
+
+## Phase 8 — Analytics Dashboard (implemented on feature branch)
+
+- KPI formulas defined for companies, high-intent accounts, lead totals, conversions, conversion rate, open pipeline, revenue pipeline value, and active campaigns.
+- Aggregation pipelines provide lead stages, monthly generation, companies by industry, top high-intent accounts, campaign performance, and sales-representative performance.
+- Date filters use timezone-aware local calendar boundaries and a maximum 731-day range.
+- Role/team scope mirrors CRM: Admin global, Sales Manager direct-report team, Sales Representative self, Marketing Manager company and campaign analytics only.
+- React dashboard includes KPI cards, interactive bar charts, tables, filters, and loading/empty/error states.
+- Documentation: `docs/analytics-dashboard.md`.

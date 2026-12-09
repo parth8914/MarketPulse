@@ -1,6 +1,6 @@
 # MarketPulse — Module Architecture
 
-This documentation describes the intended architecture for the MarketPulse B2B sales and marketing intelligence platform, based on the supplied **Project Documentation** brief. The Git repository currently contains only `README1` (with `# AI`); no application source code was present during inspection. Therefore, this is a proposed/reference architecture, not a claim about existing implementation.
+This documentation describes the implemented architecture of the MarketPulse B2B sales and marketing intelligence platform. Module documents distinguish implemented behavior and remaining target architecture.
 
 ## Platform overview
 

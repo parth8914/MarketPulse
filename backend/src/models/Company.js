@@ -54,5 +54,8 @@ companySchema.index({ isArchived: 1, industry: 1 });
 companySchema.index({ isArchived: 1, location: 1 });
 companySchema.index({ isArchived: 1, size: 1 });
 companySchema.index({ isArchived: 1, status: 1 });
+// Support team-scoped company inventory and high-intent analytics.
+companySchema.index({ assignedTo: 1, isArchived: 1, intentScore: -1 });
+companySchema.index({ assignedTo: 1, isArchived: 1, industry: 1 });
 
 export default mongoose.model("Company", companySchema);

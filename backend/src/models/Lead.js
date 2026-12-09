@@ -31,5 +31,8 @@ const leadSchema = new mongoose.Schema({
 leadSchema.index({ assignedTo: 1, isArchived: 1, stage: 1, updatedAt: -1 });
 leadSchema.index({ company: 1, isArchived: 1, stage: 1 });
 leadSchema.index({ isArchived: 1, createdAt: -1 });
+// Match-first indexes for date-bounded analytics by global or assigned-team scope.
+leadSchema.index({ assignedTo: 1, isArchived: 1, createdAt: 1, stage: 1 });
+leadSchema.index({ isArchived: 1, createdAt: 1, stage: 1 });
 
 export default mongoose.model("Lead", leadSchema);
