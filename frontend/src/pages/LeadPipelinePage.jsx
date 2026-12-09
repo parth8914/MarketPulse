@@ -10,7 +10,7 @@ export default function LeadPipelinePage(){
  const canCreate=["Admin","Sales Manager","Sales Representative"].includes(user?.role);
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await apiRequest("/api/leads?limit=100&page="+page+"&sortBy=updatedAt&sortOrder=desc");setItems(r.data.items);setPagination(r.data.pagination);}catch(e){setError(e.message);}finally{setLoading(false);}},[page]);
  useEffect(()=>{load();},[load]);
- async function create(payload){setBusy(true);try{await apiRequest("/api/leads",{method:"POST",body:JSON.stringify(payload)});setShowForm(false);setPage(1);await load();}finally{setBusy(false);}}
+ async function create(payload){setBusy(true);try{await apiRequest("/api/leads",{method:"POST",body:JSON.stringify(payload)});setShowForm(false);if(page===1)await load();else setPage(1);}finally{setBusy(false);}}
  async function move(lead,stage){try{await apiRequest("/api/leads/"+lead._id+"/stage",{method:"PATCH",body:JSON.stringify({stage})});await load();}catch(e){setError(e.message);}}
  async function lose(lead){try{await apiRequest("/api/leads/"+lead._id+"/stage",{method:"PATCH",body:JSON.stringify({stage:"Lost",details:"Marked lost from pipeline"})});await load();}catch(e){setError(e.message);}}
  return <main className="content-shell"><div className="page-heading"><div><p className="eyebrow">SALES PIPELINE</p><h1>Leads</h1><p className="intro">Track opportunities through validated sales stages.</p></div>{canCreate&&<button onClick={()=>setShowForm(v=>!v)}>{showForm?"Close":"Add lead"}</button>}</div>
