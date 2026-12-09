@@ -76,7 +76,7 @@ export async function ingestActivity(input, requestOrigin) {
     const before = await Company.findById(company._id).select("intentScore assignedTo name").lean();
     const scoring = await recalculateCompanyIntent(company._id);
     if (before && (before.intentScore || 0) < 70 && scoring.score >= 70) {
-      await createNotification({ recipient: before.assignedTo, type: "HIGH_INTENT_COMPANY", title: "High-intent company detected", message: `${before.name} reached an intent score of ${scoring.score}.`, entityType: "Company", entityId: company._id, payload: { companyId: String(company._id), intentScore: scoring.score }, dedupeKey: `high-intent:${company._id}:${scoring.version}` });
+      await createNotification({ recipient: before.assignedTo, type: "HIGH_INTENT_COMPANY", title: "High-intent company detected", message: `${before.name} reached an intent score of ${scoring.score}.`, entityType: "Company", entityId: company._id, payload: { companyId: String(company._id), intentScore: scoring.score }, dedupeKey: `high-intent:${company._id}` });
     }
     const visit = input.eventType === "WEBSITE_VISIT"
       ? await VisitorSession.findById(session._id).select("visitCount").lean()
