@@ -47,7 +47,7 @@ export async function createLead(input,user) {
   const assignedTo=input.assignedTo||company.assignedTo;
   await assertEligibleAssignee(assignedTo,user);
   await validateContact(input.company,input.contact,user);
-  const lead=await Lead.create({...input,email:input.email||null,assignedTo,createdBy:user._id,stage:"New",history:[{event:"created",to:"New",actor:user._id,details:"Lead created"}]});
+  const lead=await Lead.create({...input,email:input.email||null,assignedTo,createdBy:user._id,stage:"New",history:[{event:"created",to:"New",actor:user._id,details:"Lead created"},{event:"assigned",from:null,to:String(assignedTo),actor:user._id,details:"Initial lead assignment"}]});
   return lead;
 }
 export async function updateLead(id,input,user) {
