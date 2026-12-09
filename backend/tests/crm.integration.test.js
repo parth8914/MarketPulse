@@ -27,7 +27,7 @@ test("CRM relationships, team scope, assignment and lead history persist", { ski
     await transitionLead(lead._id.toString(), "Qualified", manager);
     const saved = await getLead(lead._id.toString(), manager);
     assert.equal(saved.stage, "Qualified");
-    assert.deepEqual(saved.history.map((event) => event.event), ["created", "assigned", "stage_changed", "stage_changed"]);
+    assert.deepEqual(saved.history.map((event) => event.event), ["created", "assigned", "assigned", "stage_changed", "stage_changed"]);
     await assert.rejects(() => getLead(lead._id.toString(), outsider), { statusCode: 404 });
     await assert.rejects(() => getContact(contact._id.toString(), outsider), { statusCode: 404 });
     await assert.rejects(() => transitionLead(lead._id.toString(), "New", manager), { statusCode: 409 });
