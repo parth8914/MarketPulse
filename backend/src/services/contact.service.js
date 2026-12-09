@@ -31,7 +31,8 @@ export async function createContact(input,user) {
   const company=await assertCompanyAccess(input.company,user);
   const assignedTo=input.assignedTo||company.assignedTo;
   await assertEligibleAssignee(assignedTo,user);
-  return Contact.create({...input,email:input.email||null,assignedTo,createdBy:user._id});
+  const { company: _company, ...data } = input;
+  return Contact.create({...data,company:company._id,email:input.email||null,assignedTo,createdBy:user._id});
 }
 export async function updateContact(id,input,user) {
   checkId(id); if(user.role==="Marketing Manager") throw httpError(403,"Marketing Managers have read-only access");
