@@ -42,6 +42,7 @@ function validateAssignmentRole(target) {
 async function canAssignTo(user, targetId) {
   if (isAdmin(user)) return;
   if (isManager(user)) {
+    if (String(targetId) === String(user._id)) return;
     const report = await User.findOne({ _id: targetId, manager: user._id, isActive: true });
     if (!report) throw httpError(403, "You can assign companies only to your direct reports");
     return;
