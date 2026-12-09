@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–5 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–6 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -212,32 +212,16 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 ### Module 5 — Buying Intent Scoring Engine
 
-**Purpose:** Calculate company buying interest from recorded activities. Scoring must run on the backend and be normalized to a maximum of 100.
+**Implementation status:** Implemented on feature/phase-6-buying-intent-scoring. See docs/intent-scoring.md.
 
-**Initial scoring rules:**
-
-| Activity | Points |
-|---|---:|
-| Homepage visit | +5 |
-| Product page visit | +10 |
-| Pricing page visit | +20 |
-| Brochure download | +15 |
-| Contact form submission | +30 |
-| Repeated website visits | +10 |
-
-**Classification:** 0–39 Low Intent; 40–69 Medium Intent; 70–100 High Intent.
-
-**Main components:** Intent scoring service, Activity ingestion integration, Company score fields, score display and breakdown in company pages.
-
-**Calculation flow:**
-1. Activity service persists a validated event.
-2. Scoring service checks whether the event has already been processed.
-3. It maps the event type to the configured points.
-4. It updates the company score and caps the result at 100.
-5. It derives the classification from the configured ranges.
-6. Company list/details APIs return the score and optional breakdown.
-
-Use one canonical backend rule set. Do not accept score changes directly from public clients. Use idempotent/atomic processing (for example, a unique processed-event key and an appropriate atomic update or transaction) so retries cannot double-count. Define precisely what constitutes a repeated visit; the brief supplies the point value but not the detection window.
+- Central versioned policy defines the event weights, 30-minute repeat-visit window, classification thresholds, and 100-point cap.
+- Every validated Activity is persisted once under the visitorSession/eventId unique index. Server-assigned scoreWeight is immutable; WEBSITE_VISIT base points are zero.
+- A repeated visit is a WEBSITE_VISIT from the same visitor session at least 30 minutes after the previous website visit in that session. Each qualifying return earns 10 points.
+- One aggregation snapshot computes Activity count, category totals, and repeated-visit count from the persisted event ledger.
+- Score is min(100, raw points). Low is 0–39, Medium is 40–69, High is 70–100.
+- Company stores intentScore, intentLevel, category counts/points, rawTotal, cappedPoints, intentScoreUpdatedAt, and intentScoringVersion.
+- Recalculation replaces the snapshot rather than applying deltas. An atomic compare-and-set on intentScoringVersion prevents concurrent stale writes; retries recompute from persisted events.
+- Existing authenticated company list/detail APIs expose the score and explanation under their existing record-scope policy. Client payloads cannot write score fields.
 
 ### Module 6 — Marketing Campaign Management
 

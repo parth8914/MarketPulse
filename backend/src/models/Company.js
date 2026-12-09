@@ -2,6 +2,23 @@ import mongoose from "mongoose";
 
 export const COMPANY_SIZES = ["Small", "Medium", "Large"];
 export const COMPANY_STATUSES = ["Prospect", "Customer", "Inactive"];
+
+const scoreMetricSchema = new mongoose.Schema({
+  count: { type: Number, min: 0, default: 0 },
+  points: { type: Number, min: 0, default: 0 }
+}, { _id: false });
+
+const intentBreakdownSchema = new mongoose.Schema({
+  homepageVisits: { type: scoreMetricSchema, default: () => ({}) },
+  productPageVisits: { type: scoreMetricSchema, default: () => ({}) },
+  pricingPageVisits: { type: scoreMetricSchema, default: () => ({}) },
+  brochureDownloads: { type: scoreMetricSchema, default: () => ({}) },
+  contactFormSubmissions: { type: scoreMetricSchema, default: () => ({}) },
+  repeatedWebsiteVisits: { type: scoreMetricSchema, default: () => ({}) },
+  rawTotal: { type: Number, min: 0, default: 0 },
+  cappedPoints: { type: Number, min: 0, default: 0 }
+}, { _id: false });
+
 const companySchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 160 },
   website: { type: String, trim: true, maxlength: 2048, default: null },
@@ -13,9 +30,13 @@ const companySchema = new mongoose.Schema({
   annualRevenue: { type: Number, min: 0, max: 1000000000000000, default: null },
   size: { type: String, enum: COMPANY_SIZES, required: true },
   status: { type: String, enum: COMPANY_STATUSES, default: "Prospect", required: true },
-  // Written only by trusted backend scoring workflows, never by company CRUD requests.
+  // Written only by the backend scoring service.
   intentScore: { type: Number, min: 0, max: 100, default: 0, required: true },
   intentLevel: { type: String, enum: ["Low", "Medium", "High"], default: "Low", required: true },
+  intentScoreBreakdown: { type: intentBreakdownSchema, default: () => ({}) },
+  // Number of persisted Activity rows represented by this score snapshot.
+  intentScoringVersion: { type: Number, min: 0, default: 0, required: true },
+  intentScoreUpdatedAt: { type: Date, default: null },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   isArchived: { type: Boolean, default: false, index: true },

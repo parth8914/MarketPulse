@@ -239,40 +239,35 @@ Do not place long-lived bearer tokens in localStorage by default. If refresh tok
 
 ### Phase 6 — Buying intent scoring engine (Module 5)
 
-**Goal:** Calculate reproducible, backend-owned company intent scores from validated activity events.
+**Repository status:** Implemented on feature/phase-6-buying-intent-scoring; pending CI and review.
 
-**Initial rule set**
-| Activity | Points |
-|---|---:|
-| Homepage visit | +5 |
-| Product page visit | +10 |
-| Pricing page visit | +20 |
-| Brochure download | +15 |
-| Contact form submission | +30 |
-| Repeated website visits | +10 |
+**Goal:** Calculate reproducible, backend-owned company intent scores from validated, persisted website activities.
 
-Classification: 0–39 Low, 40–69 Medium, 70–100 High. Score is capped at 100.
+**Scoring policy**
+- Homepage +5; product page +10; pricing page +20; brochure download +15; contact form submission +30.
+- A WEBSITE_VISIT earns +10 when it is at least 30 minutes after the previous website visit in the same visitor session.
+- Scores are capped at 100; 0–39 is Low, 40–69 is Medium, and 70–100 is High.
+- Policy is centralized and versioned in backend/src/config/intent-scoring.config.js.
 
-**Tasks**
-- Implement one canonical backend scoring configuration.
-- Define exactly what counts as a repeated visit and the detection window.
-- Track processed activity IDs or use an equivalent unique idempotency mechanism.
-- Apply score changes atomically so retries and concurrent requests cannot double-count.
-- Define whether scores are cumulative, time-decayed, or reset; the initial architecture only specifies a capped score.
-- Store or derive a score breakdown for explainability.
-- Integrate high-intent events with the notification domain service.
+**Implementation**
+- Activity unique index on (visitorSession, eventId) prevents duplicate event persistence.
+- Score recomputes from the persisted Activity ledger, with repeat visits evaluated in event-time order.
+- A single aggregation snapshot supplies activity count and score inputs.
+- Company score, classification, explanation, timestamp, and intentScoringVersion are updated with an atomic compare-and-set; stale concurrent writers retry.
+- Breakdown exposes category counts/points, repeated-visit totals, rawTotal, and cappedPoints.
+- Existing company list/detail APIs return score details under existing record-level access rules; strict schemas reject client-supplied score fields.
 
-**Deliverables**
-- Intent scoring service and configuration.
-- Score/classification exposed through company APIs.
-- Duplicate-safe processing and score breakdown.
+**Verification**
+- Unit tests cover event weights, the 50-point example, classification boundaries, repeat-visit points, and score cap.
+- Opt-in MongoDB integration test covers duplicate delivery, breakdown persistence, repeated visits, and scoring version.
+- docs/intent-scoring.md records formulas, event flow, retry behavior, atomicity, and database requirements.
 
 **Acceptance checks**
-- Unit tests cover every rule, each threshold boundary, and the 100-point cap.
-- Reprocessing one event never adds points twice.
-- Concurrent event processing cannot lose or duplicate updates.
-- Client-supplied score fields are ignored/rejected.
-- Classification always agrees with the stored score.
+- The 5 + 10 + 20 + 15 example returns 50 / Medium.
+- Replayed event IDs do not create extra Activities or extra score.
+- Concurrent recalculations cannot overwrite a newer version.
+- Score remains between 0 and 100 and classification always derives from that score.
+- Company API writes reject client-provided score and breakdown fields.
 
 **Dependencies:** Phases 3 and 5.
 
