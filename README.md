@@ -218,3 +218,61 @@ These are intentionally deferred to later implementation phases.
 
 - [System architecture](./architecture.md)
 - [Implementation plan](./implementation-plan.md)
+
+
+## Phase 2 — Authentication and authorization
+
+Phase 2 adds account registration/login, signed JWT sessions in HttpOnly cookies, CSRF protection, logout/session revocation, profile/password management, and Admin-only role management.
+
+### Additional backend environment variables
+
+Update `backend/.env` using the values in `backend/.env.example`:
+
+```env
+JWT_SECRET=your-generated-random-secret-at-least-32-characters
+JWT_TTL_SECONDS=3600
+JWT_ISSUER=marketpulse-api
+JWT_AUDIENCE=marketpulse-web
+BCRYPT_ROUNDS=12
+```
+
+Generate a secret with `openssl rand -base64 48`. Keep it private and do not commit it. The backend exits at startup if JWT_SECRET is missing or too short.
+
+### Authentication setup
+
+1. Install updated dependencies: run `npm run install:all` from the repository root.
+2. Ensure MongoDB is running and both environment files are configured.
+3. Start both apps with `npm run dev`.
+4. Register an account at `http://localhost:5173/register`. Public registration always creates a Sales Representative; role fields are rejected.
+5. To bootstrap the first administrator, register the intended account, then from `backend/` run `npm run promote-admin -- admin@example.com`. This is a trusted database operator command, not a public endpoint.
+6. Sign in at `http://localhost:5173/login`.
+
+### Authentication endpoints
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public, allowlisted Origin |
+| POST | `/api/auth/login` | Public, rate limited |
+| GET | `/api/auth/me` | Authenticated |
+| POST | `/api/auth/logout` | Authenticated + CSRF |
+| PATCH | `/api/auth/profile` | Authenticated + CSRF |
+| PATCH | `/api/auth/password` | Authenticated + CSRF |
+| GET | `/api/users` | Admin |
+| PATCH | `/api/users/:id/role` | Admin + CSRF |
+
+JWTs are stored only in HttpOnly cookies and are never returned in JSON or localStorage. Browser requests use credentials. Authenticated mutations send the CSRF token returned by login or `/api/auth/me`. The cookie is SameSite=Lax and becomes Secure in production. Production deployments must use HTTPS and exact trusted frontend origins.
+
+See [Authentication documentation](./docs/authentication.md) for token lifecycle, roles, first-admin setup, and security details.
+
+### Phase 2 tests
+
+From the repository root run:
+
+```bash
+npm test
+npm run build
+```
+
+The backend JWT tests cover valid, missing, tampered, expired, wrong-issuer, wrong-audience, and wrong-algorithm tokens. For full persistence/API verification, run against a dedicated test MongoDB database and test registration, login, session revocation, and role permissions.
+
+Phase 2 establishes identity and role primitives. Company/lead record scope for Sales Managers and Sales Representatives, and campaign-specific permissions for Marketing Managers, must be applied in those future business-module routes.
