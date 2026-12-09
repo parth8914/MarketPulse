@@ -43,11 +43,11 @@ export async function createCampaign(input, user) {
   });
   try {
     await snapshotAudience({ campaign, criteria: input.audienceCriteria, selectedCompanyIds: input.selectedCompanyIds, CampaignAccount });
-    await notifyCampaignTarget(campaign);
   } catch (error) {
     await Campaign.deleteOne({ _id: campaign._id });
     throw error;
   }
+  await notifyCampaignTarget(campaign);
   return campaign;
 }
 export async function listCampaigns(user) {
@@ -79,6 +79,7 @@ export async function updateCampaign(id, input, user) {
     await CampaignAccount.deleteMany({ campaign: id });
     await snapshotAudience({ campaign, criteria: campaign.audienceCriteria, CampaignAccount });
   }
+  await notifyCampaignTarget(campaign);
   return campaign;
 }
 export async function deleteCampaign(id, user) {
