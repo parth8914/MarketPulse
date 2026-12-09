@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i, "Invalid MongoDB ObjectId");
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid MongoDB ObjectId");
 const nullableText = (max) => z.string().trim().max(max).nullable().optional();
 export const contactCreateSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
