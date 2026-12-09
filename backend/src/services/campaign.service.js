@@ -99,6 +99,7 @@ export async function refreshAudience(id, input, user) {
   const result = await snapshotAudience({ campaign, criteria: campaign.audienceCriteria, selectedCompanyIds: input?.selectedCompanyIds, CampaignAccount });
   campaign.updatedBy = user._id;
   await campaign.save();
+  await notifyCampaignTarget(campaign);
   return { campaign, audience: result };
 }
 export async function addCampaignCompany(id, companyId, user) {
