@@ -173,7 +173,7 @@ export async function getDashboardAnalytics(user, query = {}) {
       { $project: {
         name: 1, status: 1,
         targetedCompanies: { $size: "$accounts" },
-        convertedCompanies: { $size: { $filter: { input: "$accounts", as: "account", cond: { $ne: ["$account.conversionLead", null] } } } }
+        convertedCompanies: { $size: { $filter: { input: "$accounts", as: "account", cond: { $ne: ["$$account.conversionLead", null] } } } }
       } },
       { $addFields: { conversionRate: { $cond: [{ $gt: ["$targetedCompanies", 0] }, { $multiply: [{ $divide: ["$convertedCompanies", "$targetedCompanies"] }, 100] }, 0] } } },
       { $sort: { targetedCompanies: -1, name: 1 } },
