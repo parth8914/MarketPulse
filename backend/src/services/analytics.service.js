@@ -1,7 +1,6 @@
 import Company from "../models/Company.js";
 import Lead, { LEAD_STAGES } from "../models/Lead.js";
 import Campaign from "../models/Campaign.js";
-import CampaignAccount from "../models/CampaignAccount.js";
 import { salesScope } from "./crm-access.service.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -53,11 +52,11 @@ export function zonedMidnightToUtc(dateString, timezone) {
 export function resolveDateRange(query = {}, now = new Date()) {
   const timezone = query.timezone || "UTC";
   const today = dateInTimezone(now, timezone);
-  const defaultFromDate = new Date(today + "T00:00:00.000Z");
+  const to = query.to || today;
+  const defaultFromDate = new Date(to + "T00:00:00.000Z");
   defaultFromDate.setUTCDate(1);
   defaultFromDate.setUTCMonth(defaultFromDate.getUTCMonth() - 11);
   const from = query.from || defaultFromDate.toISOString().slice(0, 10);
-  const to = query.to || today;
   if (from > to) throw httpError(400, "from must be on or before to");
   if ((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000 > 730) {
     throw httpError(400, "Date range cannot exceed 731 calendar days");
@@ -112,8 +111,8 @@ export async function getDashboardAnalytics(user, query = {}) {
   const lFilter = leadMatch(assignedScope, range);
 
   const companyTasks = [
-    Company.countDocuments(cFilter),
-    Company.countDocuments({ ...cFilter, intentScore: { $gte: 70 } }),
+    aggregate(Company, [{ $match: cFilter }, { $count: "count" }]),
+    aggregate(Company, [{ $match: { ...cFilter, intentScore: { $gte: 70 } } }, { $count: "count" }]),
     aggregate(Company, [
       { $match: cFilter },
       { $group: { _id: "$industry", count: { $sum: 1 } } },
@@ -167,17 +166,14 @@ export async function getDashboardAnalytics(user, query = {}) {
   ] : [];
 
   const marketingTasks = capabilities.marketingAnalytics ? [
-    Campaign.countDocuments({ status: "Active", startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } }),
-    aggregate(CampaignAccount, [
-      { $lookup: { from: "campaigns", localField: "campaign", foreignField: "_id", as: "campaign" } },
-      { $unwind: "$campaign" },
-      { $match: { "campaign.startDate": { $lt: range.endExclusive }, "campaign.endDate": { $gte: range.startAt } } },
-      { $group: {
-        _id: "$campaign._id",
-        name: { $first: "$campaign.name" },
-        status: { $first: "$campaign.status" },
-        targetedCompanies: { $sum: 1 },
-        convertedCompanies: { $sum: { $cond: [{ $ne: ["$conversionLead", null] }, 1, 0] } }
+    aggregate(Campaign, [{ $match: { status: "Active", startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } } }, { $count: "count" }]),
+    aggregate(Campaign, [
+      { $match: { startDate: { $lt: range.endExclusive }, endDate: { $gte: range.startAt } } },
+      { $lookup: { from: "campaignaccounts", localField: "_id", foreignField: "campaign", as: "accounts" } },
+      { $project: {
+        name: 1, status: 1,
+        targetedCompanies: { $size: "$accounts" },
+        convertedCompanies: { $size: { $filter: { input: "$accounts", as: "account", cond: { $ne: ["$account.conversionLead", null] } } } }
       } },
       { $addFields: { conversionRate: { $cond: [{ $gt: ["$targetedCompanies", 0] }, { $multiply: [{ $divide: ["$convertedCompanies", "$targetedCompanies"] }, 100] }, 0] } } },
       { $sort: { targetedCompanies: -1, name: 1 } },
@@ -185,7 +181,9 @@ export async function getDashboardAnalytics(user, query = {}) {
     ])
   ] : [];
 
-  const [companyTotal, highIntentTotal, companiesByIndustry, highIntentCompanies] = await Promise.all(companyTasks);
+  const [companyTotalRows, highIntentTotalRows, companiesByIndustry, highIntentCompanies] = await Promise.all(companyTasks);
+  const companyTotal = companyTotalRows[0]?.count || 0;
+  const highIntentTotal = highIntentTotalRows[0]?.count || 0;
   let sales = null;
   if (capabilities.salesAnalytics) {
     const [summaryRows, stageRows, monthlyRows, salesRepRows] = await Promise.all(salesTasks);
@@ -207,8 +205,8 @@ export async function getDashboardAnalytics(user, query = {}) {
   }
   let marketing = null;
   if (capabilities.marketingAnalytics) {
-    const [activeCampaigns, campaignPerformance] = await Promise.all(marketingTasks);
-    marketing = { kpis: { activeCampaigns }, campaignPerformance };
+    const [activeCampaignRows, campaignPerformance] = await Promise.all(marketingTasks);
+    marketing = { kpis: { activeCampaigns: activeCampaignRows[0]?.count || 0 }, campaignPerformance };
   }
   return {
     range: { from: range.from, to: range.to, timezone: range.timezone, startAt: range.startAt, endAt: range.endAt },
