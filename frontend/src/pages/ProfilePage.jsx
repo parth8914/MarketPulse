@@ -29,7 +29,7 @@ export default function ProfilePage() {
     <h2>Change password</h2>
     <form className="auth-form" onSubmit={savePassword}>
       <label>Current password<input type="password" required value={passwords.currentPassword} onChange={e=>setPasswords({...passwords,currentPassword:e.target.value})}/></label>
-      <label>New password<input type="password" minLength="12" maxLength="128" required value={passwords.newPassword} onChange={e=>setPasswords({...passwords,newPassword:e.target.value})}/></label>
+      <label>New password<input type="password" minLength="12" maxLength="72" required value={passwords.newPassword} onChange={e=>setPasswords({...passwords,newPassword:e.target.value})}/></label>
       <button>Change password</button>
     </form>
     {message && <p className="success-message">{message}</p>}
