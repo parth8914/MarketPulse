@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { COMPANY_SIZES, COMPANY_STATUSES } from "../models/Company.js";
 
-const optionalText = (max) => z.string().trim().max(max).optional().nullable();
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i, "Invalid MongoDB ObjectId");
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid MongoDB ObjectId");
 
 export const companyCreateSchema = z.object({
   name: z.string().trim().min(2).max(160),
