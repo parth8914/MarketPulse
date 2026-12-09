@@ -43,7 +43,7 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 try {
   await connectDatabase(env.MONGODB_URI);
   // Ensure the unique dedupe index exists before accepting notification-producing traffic.
-  await Notification.init();
+  await Notification.createIndexes();
   await runDueTaskReminders().catch((error) => console.error("Initial task reminder scan failed:", error));
   reminderTimer = setInterval(() => runDueTaskReminders().catch((error) => console.error("Task reminder scan failed:", error)), 5 * 60 * 1000);
   reminderTimer.unref();
