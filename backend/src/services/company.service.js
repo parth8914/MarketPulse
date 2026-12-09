@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Company from "../models/Company.js";
 import User from "../models/User.js";
 import { httpError } from "../utils/httpError.js";
+import { companyAccessKind, canWriteCompanies, canArchiveCompanies } from "./company-access.js";
 
 const isAdmin = (user) => user.role === "Admin";
 const isManager = (user) => user.role === "Sales Manager";
@@ -9,12 +10,13 @@ const isRep = (user) => user.role === "Sales Representative";
 const isMarketing = (user) => user.role === "Marketing Manager";
 
 export async function companyScope(user) {
-  if (isAdmin(user) || isMarketing(user)) return {};
-  if (isManager(user)) {
+  const access = companyAccessKind(user.role);
+  if (access === "global" || access === "read-only-global") return {};
+  if (access === "team") {
     const reports = await User.find({ manager: user._id, isActive: true }).select("_id").lean();
     return { assignedTo: { $in: [user._id, ...reports.map((item) => item._id)] } };
   }
-  if (isRep(user)) return { assignedTo: user._id };
+  if (access === "assigned") return { assignedTo: user._id };
   throw httpError(403, "You do not have permission to access company records");
 }
 function ensureObjectId(id) {
@@ -72,7 +74,7 @@ export async function getCompany(id, user) {
   return company.populate([{ path: "assignedTo", select: "name email role" }, { path: "createdBy", select: "name email" }]);
 }
 export async function createCompany(input, user) {
-  if (isMarketing(user)) throw httpError(403, "Marketing Managers have read-only company access");
+  if (!canWriteCompanies(user.role)) throw httpError(403, "You do not have permission to create companies");
   if (isAdmin(user) && !input.assignedTo) throw httpError(400, "Admin must assign the company to an active sales user");
   let assignedTo = user._id;
   if (input.assignedTo) {
@@ -88,7 +90,7 @@ export async function createCompany(input, user) {
   return Company.create({ ...data, assignedTo, createdBy: user._id });
 }
 export async function updateCompany(id, input, user) {
-  if (isMarketing(user)) throw httpError(403, "Marketing Managers have read-only company access");
+  if (!canWriteCompanies(user.role)) throw httpError(403, "You do not have permission to update companies");
   if (isRep(user) && input.assignedTo !== undefined) throw httpError(403, "Sales Representatives cannot reassign companies");
   const company = await findScopedCompany(id, user);
   if (input.assignedTo !== undefined) {
@@ -103,7 +105,7 @@ export async function updateCompany(id, input, user) {
   return company;
 }
 export async function archiveCompany(id, user) {
-  if (isMarketing(user) || isRep(user)) throw httpError(403, "Only Admins and Sales Managers can archive companies");
+  if (!canArchiveCompanies(user.role)) throw httpError(403, "Only Admins and Sales Managers can archive companies");
   const company = await findScopedCompany(id, user);
   company.isArchived = true;
   company.archivedAt = new Date();
