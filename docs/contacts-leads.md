@@ -85,7 +85,6 @@ X-CSRF-Token: <csrf-token>
   "company": "507f1f77bcf86cd799439011",
   "contact": "507f191e810c19729de860ea",
   "email": "rahul@example.com",
-  "stage": "New",
   "assignedTo": "507f1f77bcf86cd799439012",
   "estimatedValue": 250000
 }
@@ -156,3 +155,30 @@ Sales Manager team scope is derived from User.manager in MongoDB. Client-provide
 ## Tests
 
 Run backend tests with `npm test --prefix backend`; frontend component tests with `npm test --prefix frontend`; build with `npm run build --prefix frontend`. The MongoDB-backed integration test is skipped unless `MONGODB_TEST_URI` points to a dedicated disposable test database. It drops that database before and after the test; never point it at development or production data.
+
+## Example successful lead response
+
+```json
+{
+  "success": true,
+  "data": {
+    "lead": {
+      "_id": "507f191e810c19729de860ea",
+      "name": "Rahul Sharma Opportunity",
+      "company": "507f1f77bcf86cd799439011",
+      "contact": "507f191e810c19729de860eb",
+      "stage": "New",
+      "assignedTo": "507f1f77bcf86cd799439012",
+      "history": [
+        { "event": "created", "to": "New", "actor": "USER_ID", "details": "Lead created" },
+        { "event": "assigned", "from": null, "to": "USER_ID", "actor": "USER_ID", "details": "Initial lead assignment" }
+      ],
+      "isArchived": false,
+      "createdAt": "2026-12-09T10:00:00.000Z",
+      "updatedAt": "2026-12-09T10:00:00.000Z"
+    }
+  }
+}
+```
+
+The IDs and timestamps above are illustrative. Actual responses include populated company/contact/assignee data on list and detail reads. Creation records both the creation event and initial assignment in lead history.
