@@ -20,5 +20,9 @@ jobs:
         run: npm run install:all
       - name: Run backend and frontend tests
         run: npm test
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/marketpulse_ci
+          CLIENT_ORIGIN: http://localhost:5173
+          JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
       - name: Build frontend
         run: npm run build
