@@ -22,5 +22,6 @@ const campaignSchema = new mongoose.Schema({
 }, { timestamps: true, optimisticConcurrency: true });
 
 campaignSchema.index({ status: 1, startDate: 1, endDate: 1 });
+campaignSchema.index({ startDate: 1, endDate: 1 });
 campaignSchema.index({ createdBy: 1, createdAt: -1 });
 export default mongoose.model("Campaign", campaignSchema);
