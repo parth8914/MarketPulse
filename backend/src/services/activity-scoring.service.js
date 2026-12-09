@@ -36,7 +36,8 @@ export function calculateIntentScore({ byType = [], repeatedVisitCount = 0 } = {
 }
 
 async function readScoringSnapshot(companyObjectId) {
-  // One aggregation command ties the Activity count and score inputs together.
+  // A single aggregation command ties the activity count and category totals
+  // together. Sorting before grouping preserves each session's visit order.
   const [result = {}] = await Activity.aggregate([
     { $match: { company: companyObjectId } },
     {
@@ -51,34 +52,31 @@ async function readScoringSnapshot(companyObjectId) {
         }],
         repeatedVisits: [
           { $match: { eventType: "WEBSITE_VISIT" } },
+          { $sort: { visitorSession: 1, occurredAt: 1, _id: 1 } },
           {
-            $setWindowFields: {
-              partitionBy: "$visitorSession",
-              sortBy: { occurredAt: 1, _id: 1 },
-              output: {
-                previousVisitAt: { $shift: { output: "$occurredAt", by: -1, default: null } }
-              }
+            $group: {
+              _id: "$visitorSession",
+              visitTimes: { $push: "$occurredAt" }
             }
-          },
-          { $match: { previousVisitAt: { $ne: null } } },
-          {
-            $match: {
-              $expr: {
-                $gte: [
-                  { $subtract: ["$occurredAt", "$previousVisitAt"] },
-                  INTENT_SCORING_CONFIG.REPEAT_VISIT_WINDOW_MS
-                ]
-              }
-            }
-          },
-          { $count: "count" }
+          }
         ]
       }
     }
-  ]);
+  ]).allowDiskUse(true);
+
+  let repeatedVisitCount = 0;
+  for (const session of result.repeatedVisits || []) {
+    let previous = null;
+    for (const timestamp of session.visitTimes || []) {
+      const current = new Date(timestamp).getTime();
+      if (previous !== null && current - previous >= INTENT_SCORING_CONFIG.REPEAT_VISIT_WINDOW_MS) {
+        repeatedVisitCount += 1;
+      }
+      previous = current;
+    }
+  }
 
   const activityCount = result.totals?.[0]?.count || 0;
-  const repeatedVisitCount = result.repeatedVisits?.[0]?.count || 0;
   return {
     activityCount,
     ...calculateIntentScore({ byType: result.byType || [], repeatedVisitCount })
