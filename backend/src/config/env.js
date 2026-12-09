@@ -6,7 +6,7 @@ const schema=z.object({
  PORT:z.coerce.number().int().min(1).max(65535).default(5000),
  MONGODB_URI:z.string().min(1),
  CLIENT_ORIGIN:z.string().min(1),
- JWT_SECRET:z.string().min(32,"JWT_SECRET must contain at least 32 characters"),
+ JWT_SECRET:z.string().min(32,"JWT_SECRET must contain at least 32 characters").refine(v=>!v.startsWith("replace-with-"),"Replace the example JWT_SECRET before starting the server"),
  JWT_TTL_SECONDS:z.coerce.number().int().min(300).max(86400).default(3600),
  JWT_ISSUER:z.string().min(1).default("marketpulse-api"),
  JWT_AUDIENCE:z.string().min(1).default("marketpulse-web"),
