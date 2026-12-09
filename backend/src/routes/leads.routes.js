@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { authenticate, requireCsrf } from "../middleware/authenticate.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { listLeadsController,createLeadController,getLeadController,updateLeadController,assignLeadController,transitionLeadController,archiveLeadController,leadHistoryController } from "../controllers/leads.controller.js";
+const router=Router();router.use(authenticate);
+router.get("/",asyncHandler(listLeadsController));
+router.post("/",requireCsrf,asyncHandler(createLeadController));
+router.get("/:id/history",asyncHandler(leadHistoryController));
+router.get("/:id",asyncHandler(getLeadController));
+router.put("/:id",requireCsrf,asyncHandler(updateLeadController));
+router.patch("/:id/assignment",requireCsrf,asyncHandler(assignLeadController));
+router.patch("/:id/stage",requireCsrf,asyncHandler(transitionLeadController));
+router.delete("/:id",requireCsrf,asyncHandler(archiveLeadController));
+export default router;

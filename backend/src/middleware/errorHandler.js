@@ -1,5 +1,7 @@
 export function errorHandler(error,req,res,next){
- const statusCode=error.statusCode||500;
+ let statusCode=error.statusCode||500;
+ if(error.name==="VersionError") statusCode=409;
+ if(error.code===11000) statusCode=409;
  if(statusCode>=500) console.error(error);
  res.status(statusCode).json({
   success:false,

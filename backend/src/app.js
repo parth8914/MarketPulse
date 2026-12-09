@@ -7,6 +7,9 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/users.routes.js";
 import companyRoutes from "./routes/companies.routes.js";
+import contactRoutes from "./routes/contacts.routes.js";
+import leadRoutes from "./routes/leads.routes.js";
+import activityRoutes from "./routes/activities.routes.js";
 import { notFoundHandler } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -14,7 +17,7 @@ export function createApp({allowedOrigins=[]}={}) {
  const app=express();
  app.disable("x-powered-by");
  app.use(helmet());
- app.use(cors({
+ const appCors = cors({
   origin(origin,callback){
    if(!origin||allowedOrigins.includes(origin)) return callback(null,true);
    return callback(Object.assign(new Error("Origin is not allowed by CORS"),{statusCode:403}));
@@ -22,7 +25,9 @@ export function createApp({allowedOrigins=[]}={}) {
   methods:["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
   allowedHeaders:["Content-Type","Accept","X-CSRF-Token"],
   credentials:true
- }));
+ });
+ const trackingCors = cors({ origin: true, credentials: false, methods: ["POST", "OPTIONS"], allowedHeaders: ["Content-Type", "Accept"] });
+ app.use((req, res, next) => req.path.startsWith("/api/activities/tracking/") ? trackingCors(req, res, next) : appCors(req, res, next));
  app.use(express.json({limit:"1mb"}));
  app.use(express.urlencoded({extended:false,limit:"1mb"}));
  app.use(cookieParser());
@@ -31,6 +36,9 @@ export function createApp({allowedOrigins=[]}={}) {
  app.use("/api/auth",authRoutes);
  app.use("/api/users",userRoutes);
  app.use("/api/companies",companyRoutes);
+ app.use("/api/contacts",contactRoutes);
+ app.use("/api/leads",leadRoutes);
+ app.use("/api/activities",activityRoutes);
  app.use(notFoundHandler);
  app.use(errorHandler);
  return app;

@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, and Phase 3 company/account management vertical slice.
+MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, and Phase 4 contact/lead management.
 
 ## Technology
 
@@ -34,7 +34,10 @@ AI/
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
-├── docs/\n│   ├── authentication.md\n│   └── companies.md\n├── architecture.md
+├── docs/
+│   ├── authentication.md
+│   ├── companies.md
+│   └── contacts-leads.md
 ├── implementation-plan.md
 └── README.md
 ```
@@ -313,3 +316,25 @@ See docs/companies.md for request/query schemas and response behavior.
 ### Phase 3 verification
 
 Backend tests: npm test --prefix backend. Frontend component tests: npm test --prefix frontend. Frontend production build: npm run build --prefix frontend. MongoDB-backed persistence and authorization verification still requires execution against a dedicated test database.
+
+## Phase 4 — Contact & Lead Management
+
+Phase 4 adds Contact and Lead Mongoose models, strict request validation, relationship and assignment checks, role/team-scoped CRUD APIs, validated lead-stage transitions, embedded lead audit history, and React contact and pipeline screens.
+
+- Contacts: list/search/create/read/update/soft archive; company relationship is validated on creation and immutable through ordinary updates.
+- Leads: list/search/filter/create/read/update/soft archive; company/contact relationships are validated and immutable through ordinary updates.
+- Lead workflow: New → Contacted → Qualified → Proposal → Negotiation → Converted; any open stage may be marked Lost. Converted and Lost are terminal.
+- Lead assignment: Admins can assign to active sales users; Sales Managers can assign to themselves or direct reports; Sales Representatives cannot reassign.
+- History records creation, details updates, assignment changes, stage transitions and archival with actor and timestamp.
+- Sales Managers see themselves and active direct reports; Sales Representatives see their own assigned records; Admins have global access. Marketing Managers do not access this sales module.
+
+See [docs/contacts-leads.md](./docs/contacts-leads.md) for request examples, endpoints, transitions, permissions and test commands.
+
+Verification commands: `npm test --prefix backend`, `npm test --prefix frontend`, `npm run build --prefix frontend`. The MongoDB integration test runs only when `MONGODB_TEST_URI` points to a disposable test database.
+
+
+## Phase 5 — Website activity tracking
+
+Phase 5 adds privacy-conscious website event ingestion, company-bound visitor sessions, replay-safe event persistence, rate limiting, intent score recalculation, and a company activity timeline.
+
+See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md) for the complete event lifecycle, SDK usage, API contract, access policy, rate limits, and security limitations.

@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–3 have been scaffolded in the repository. Sections describing later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–5 have been implemented on feature branches. Later modules remain target architecture; implemented behavior and deviations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -174,49 +174,41 @@ Apply record-level/team-level scope checks in addition to role checks.
 
 ### Module 3 — Contact and Lead Management
 
-**Purpose:** Maintain people associated with companies and sales opportunities progressing through the lead pipeline.
+**Implementation status:** Implemented on feature/phase-4-contact-lead-management. See [docs/contacts-leads.md](./docs/contacts-leads.md).
 
-**Main components:** ContactList, ContactForm, CompanyContacts panel, LeadList, LeadDetails, LeadForm, assignment and status controls; Contact and Lead models; contact/lead routes, controllers, and services.
+**Models:** Contact and Lead use Mongoose references to Company and User. Contact has first/last name, email, phone, designation, company, assignedTo, createdBy, soft-archive metadata and timestamps. Lead has opportunity name, required company, optional contact, contact details, stage, assignedTo, createdBy, estimated value, expected close date, notes, embedded history, soft-archive metadata and timestamps.
 
-**Contact data:** First name, last name, email, phone, designation, company reference, timestamps.
+**Services:** CRM access service validates company visibility and active sales assignees; Contact service implements CRUD and archival; Lead service implements CRUD, assignment, transition and history workflows. Controllers remain thin and routes require the existing session and CSRF middleware for mutations.
 
-**Lead data:** Company reference, optional contact reference, assigned sales-representative reference, status, notes/interactions, follow-up information, and timestamps. An estimated opportunity value may be included for pipeline reporting.
+**Lead stages:** New → Contacted → Qualified → Proposal → Negotiation → Converted. Any open stage may instead transition to Lost. Converted and Lost are terminal. Lead creation always starts at New; clients cannot submit stage or history.
 
-**Lead stages:** New, Contacted, Qualified, Proposal, Negotiation, Converted, Lost.
+**Role scope:** Admin has global access. Sales Managers access records assigned to themselves or active direct reports using User.manager. Sales Representatives access records assigned to themselves. Marketing Managers do not receive Contact or Lead access in this sales workflow. Server-side list and detail queries enforce scope; frontend visibility is not an authorization boundary.
 
-**Request flow:**
-1. User loads contacts associated with a company.
-2. Server validates the company reference and caller's access.
-3. A lead is created with a valid company, optional contact, and permitted assignee.
-4. Assignment and status updates are validated and persisted by the lead service.
-5. Relevant assignment/status events can trigger notifications and follow-up tasks.
-6. Sales representatives see assigned leads; Sales Managers see team leads; Admin access follows the application policy.
+**Relationship integrity:** New contacts/leads require an active company within the caller's scope. A lead contact must be active and belong to the same company and its assignment must be within the caller's permitted sales scope. Company/contact relationships cannot be changed through ordinary update endpoints. Assignees must be active Sales Managers or Sales Representatives and must be within the caller's permitted scope.
 
-**API baseline:** `GET/POST /api/contacts`, `GET/POST /api/leads`, and `PUT /api/leads/:id`. Contact update/delete and lead detail/assignment/history endpoints are likely extensions.
+**History and retention:** Lead creation, field updates, assignment, stage transitions and archival append history events with actor and timestamp. Lead uses Mongoose optimistic concurrency; concurrent conflicting writes return 409. Contacts and Leads are soft archived; no cascade or physical delete is performed.
 
-**Controls:** Validate referenced records, ensure assignees are eligible active users, enforce permitted status values, scope records by role/team, and preserve status-change history where auditability is needed.
+**UI:** ContactsPage supports list, search, create, edit and archive. LeadPipelinePage presents the seven stage columns and supports create, stage progression and marking Lost. LeadDetailsPage supports editable opportunity details, assignment controls and history display.
 
 ### Module 4 — Website Activity and Visitor Tracking
 
-**Purpose:** Record engagement on a demonstration ERP website and display events in the associated company's activity timeline.
+**Implementation status:** Implemented on `feature/phase-5-website-activity-tracking`. See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md).
 
-**Tracked activities:** Homepage visit, product page visit, pricing page visit, brochure download, contact form submission, and repeated visit.
+**Models:** Activity stores company, visitor session, event ID, allowlisted event type, relative page path, typed metadata, server timestamp and score weight. VisitorSession stores only a SHA-256 hash of the opaque visitor token, verified company association, exact origin, coarse first/last-seen values, visit count and 30-day expiry.
 
-**Main components:** Demo website pages and event client; `POST /api/activities` ingestion endpoint; `GET /api/activities` retrieval endpoint; Activity model and activity service; company association logic.
+**Event allowlist:** `HOMEPAGE_VISIT`, `PRODUCT_PAGE_VISIT`, `PRICING_PAGE_VISIT`, `BROCHURE_DOWNLOAD`, `CONTACT_FORM_SUBMISSION`, and `WEBSITE_VISIT`. Zod rejects unknown properties, invalid event/path combinations and metadata not permitted for each event.
 
-**Suggested Activity fields:** Company ID or associated visitor ID, event type, visited page, timestamp, session ID, allowlisted metadata, and an optional idempotency key.
+**Association:** An Admin or Sales Manager issues/rotates a website integration key from an authorized company profile. Only its SHA-256 hash is stored. The browser exchanges the key for a random 256-bit visitor token. The API binds that session to a company only when the key hash and exact request Origin match the registered Company.website origin. Events carry the opaque visitor token, not a company ID. The API derives company identity and event time on the server.
 
-**Request flow:**
-1. Demo website creates or reuses a session identifier.
-2. A tracked action sends an event to the MarketPulse backend.
-3. Backend validates event type, payload, session, and company/visitor association.
-4. Activity service stores the event.
-5. The service invokes Module 5's intent-scoring logic.
-6. Company details retrieve events in timestamp order for the activity timeline.
+**Idempotency and scoring:** A unique compound index on `(visitorSession, eventId)` prevents concurrent/replayed inserts. Intent scoring runs only after a valid Activity insert and recomputes the score from persisted deduplicated events, making retries safe. Score is capped at 100.
 
-For the educational project, company identity can be simulated or collected via a demonstration form. Commercial-grade anonymous company identification and IP-based enrichment are not required by the brief. An enquiry may optionally create a lead.
+**Rate limits:** Visitor session creation is limited to 20 requests/IP/hour; event ingestion is limited to 30 requests/IP/minute. Production edge/WAF limits are also recommended.
 
-**Controls:** Allowlist event names and metadata; rate-limit ingestion; cap payload size; treat browser-supplied identity and timestamps as untrusted; prevent duplicate event processing; avoid collecting unnecessary personal data.
+**API:** `POST /api/activities/tracking/session`, `POST /api/activities/tracking/events`, `GET /api/activities/companies/:id`, and authenticated/CSRF-protected `POST /api/activities/companies/:id/tracking-key`.
+
+**Access:** Activity history requires an authenticated user and the existing company record-scope check. Admins have global access; Sales Managers see themselves and direct reports; Sales Representatives see assigned companies; Marketing Managers are denied.
+
+**Privacy and limitations:** No IP, fingerprint, raw referrer, email, form values or full query string is stored. Site keys are public integration identifiers, not authentication secrets; Origin validation is not proof against arbitrary non-browser clients. Use a server-side signed integration for high-risk production deployments. See docs/website-activity-tracking.md.
 
 ### Module 5 — Buying Intent Scoring Engine
 
