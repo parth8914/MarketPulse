@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest } from "../services/api.js";
 
@@ -8,10 +8,13 @@ export default function NotificationCenter() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const seenIds = useRef(new Set());
   const refresh = useCallback(async () => {
     try {
       const response = await apiRequest("/api/notifications?limit=30");
-      setItems(response.data.items || []);
+      const loadedItems = response.data.items || [];
+      seenIds.current = new Set(loadedItems.map((item) => item._id));
+      setItems(loadedItems);
       setUnreadCount(response.data.unreadCount || 0);
       setError("");
     } catch (err) { setError(err.message); }
@@ -20,11 +23,10 @@ export default function NotificationCenter() {
     refresh();
     const socket = io(API_BASE_URL, { withCredentials: true, transports: ["websocket", "polling"] });
     socket.on("notification:new", (notification) => {
-      setItems((current) => {
-        if (current.some((item) => item._id === notification._id)) return current;
-        if (!notification.readAt) setUnreadCount((count) => count + 1);
-        return [notification, ...current].slice(0, 30);
-      });
+      if (seenIds.current.has(notification._id)) return;
+      seenIds.current.add(notification._id);
+      setItems((current) => [notification, ...current].slice(0, 30));
+      if (!notification.readAt) setUnreadCount((count) => count + 1);
     });
     socket.on("connect_error", () => setError("Live updates unavailable. Notification history will still sync."));
     socket.on("connect", refresh);
