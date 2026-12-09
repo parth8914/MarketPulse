@@ -3,16 +3,8 @@ import Lead from "../models/Lead.js";
 import Contact from "../models/Contact.js";
 import { httpError } from "../utils/httpError.js";
 import { assertCompanyAccess, assertEligibleAssignee, salesScope } from "./crm-access.service.js";
+import { LEAD_TRANSITIONS, canTransitionLead } from "./lead-workflow.js";
 
-const transitions = {
-  New: ["Contacted", "Lost"],
-  Contacted: ["Qualified", "Lost"],
-  Qualified: ["Proposal", "Lost"],
-  Proposal: ["Negotiation", "Lost"],
-  Negotiation: ["Converted", "Lost"],
-  Converted: [],
-  Lost: []
-};
 function checkId(id) { if(!mongoose.isValidObjectId(id)) throw httpError(400,"Invalid lead ID"); }
 function escapeRegex(value) { const slash=String.fromCharCode(92), special=".*+?^"+"$"+"{}()|[]"; return [...value].map(c=>special.includes(c)||c===slash?slash+c:c).join(""); }
 async function leadFilter(user) {
@@ -78,7 +70,7 @@ export async function assignLead(id,assignedTo,user,details) {
 export async function transitionLead(id,nextStage,user,details) {
   if(user.role==="Marketing Manager")throw httpError(403,"You cannot change lead stages");
   const lead=await findLead(id,user);
-  if(!transitions[lead.stage]?.includes(nextStage))throw httpError(409,"Invalid lead-stage transition");
+  if(!canTransitionLead(lead.stage,nextStage))throw httpError(409,"Invalid lead-stage transition");
   const previous=lead.stage;lead.stage=nextStage;
   lead.history.push({event:"stage_changed",from:previous,to:nextStage,actor:user._id,details:details||null});
   await lead.save();return lead;
@@ -88,4 +80,4 @@ export async function archiveLead(id,user) {
   const lead=await findLead(id,user);lead.isArchived=true;lead.archivedAt=new Date();lead.archivedBy=user._id;
   lead.history.push({event:"archived",actor:user._id,details:"Lead archived"});await lead.save();return lead;
 }
-export { transitions as LEAD_TRANSITIONS };
+export { LEAD_TRANSITIONS };
