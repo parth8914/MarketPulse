@@ -62,7 +62,7 @@ async function notifyAssignee(task, actor, previousAssignee = null) {
     recipient: task.assignedTo, type: "TASK_ASSIGNED", title: "Task assigned to you",
     message: `You were assigned: ${task.title}`, entityType: "Task", entityId: task._id,
     payload: { taskId: String(task._id), dueDate: task.dueDate },
-    dedupeKey: `task-assigned:${task._id}:${task.updatedAt?.getTime() || Date.now()}`
+    dedupeKey: `task-assigned:${task._id}:${task.assignmentVersion || 1}`
   });
 }
 export async function createTask(input, actor) {
@@ -70,7 +70,7 @@ export async function createTask(input, actor) {
   const links = await validateLinks(input, actor);
   if (input.dueDate <= new Date()) throw httpError(400, "Due date must be in the future");
   const task = await Task.create({
-    ...input, ...links, assignedTo: target._id, createdBy: actor._id, updatedBy: actor._id
+    ...input, ...links, assignedTo: target._id, assignmentVersion: 1, createdBy: actor._id, updatedBy: actor._id
   });
   await notifyAssignee(task, actor);
   await notifyDueSoon(task);
@@ -121,6 +121,7 @@ export async function updateTask(id, input, actor) {
   const previousAssignee = task.assignedTo;
   if (input.assignedTo) {
     const target = await assertAssignment(input.assignedTo, actor);
+    if (String(target._id) !== String(task.assignedTo)) task.assignmentVersion = (task.assignmentVersion || 0) + 1;
     task.assignedTo = target._id;
   }
   const links = await validateLinks({ ...input, company: input.company === undefined ? task.company : input.company, lead: input.lead === undefined ? task.lead : input.lead }, actor);
