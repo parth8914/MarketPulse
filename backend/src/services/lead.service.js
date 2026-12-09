@@ -68,7 +68,7 @@ export async function assignLead(id,assignedTo,user,details) {
   lead.assignedTo=target._id;
   lead.history.push({event:"assigned",from:previous,to:String(target._id),actor:user._id,details:details||"Lead reassigned"});
   await lead.save();
-  if(previous!==String(target._id)) await createNotification({recipient:target._id,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${target._id}:${lead.updatedAt.getTime()}`});
+  if(previous!==String(target._id)) await createNotification({recipient:target._id,type:"LEAD_ASSIGNED",title:"Lead assigned to you",message:`You were assigned lead: ${lead.name}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id)},dedupeKey:`lead-assigned:${lead._id}:${lead.history[lead.history.length-1]._id}`});
   return lead;
 }
 export async function transitionLead(id,nextStage,user,details) {
@@ -78,7 +78,7 @@ export async function transitionLead(id,nextStage,user,details) {
   const previous=lead.stage;lead.stage=nextStage;
   lead.history.push({event:"stage_changed",from:previous,to:nextStage,actor:user._id,details:details||null});
   await lead.save();
-  await createNotification({recipient:lead.assignedTo,type:"LEAD_STATUS_CHANGED",title:"Lead status changed",message:`${lead.name}: ${previous} → ${nextStage}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id),from:previous,to:nextStage},dedupeKey:`lead-stage:${lead._id}:${lead.updatedAt.getTime()}`});
+  await createNotification({recipient:lead.assignedTo,type:"LEAD_STATUS_CHANGED",title:"Lead status changed",message:`${lead.name}: ${previous} → ${nextStage}`,entityType:"Lead",entityId:lead._id,payload:{leadId:String(lead._id),from:previous,to:nextStage},dedupeKey:`lead-stage:${lead._id}:${lead.history[lead.history.length-1]._id}`});
   return lead;
 }
 export async function archiveLead(id,user) {
