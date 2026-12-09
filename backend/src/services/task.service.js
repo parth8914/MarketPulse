@@ -8,12 +8,12 @@ import { salesScope } from "./crm-access.service.js";
 import { createNotification } from "./notification.service.js";
 
 function checkId(id) { if (!mongoose.isValidObjectId(id)) throw httpError(400, "Invalid task ID"); }
-function isOverdue(task, now = new Date()) {
+export function isTaskOverdue(task, now = new Date()) {
   return !["Completed", "Cancelled"].includes(task.status) && new Date(task.dueDate) < now;
 }
 function serializeTask(task) {
   const value = task.toObject ? task.toObject() : { ...task };
-  value.isOverdue = isOverdue(value);
+  value.isOverdue = isTaskOverdue(value);
   value.effectiveStatus = value.isOverdue ? "Overdue" : value.status;
   return value;
 }
@@ -59,7 +59,7 @@ async function validateLinks(input, actor) {
 async function notifyAssignee(task, actor, previousAssignee = null) {
   if (String(task.assignedTo) === String(actor._id) || String(task.assignedTo) === String(previousAssignee || "")) return;
   await createNotification({
-    recipient: task.assignedTo, type: "LEAD_ASSIGNED", title: "Task assigned to you",
+    recipient: task.assignedTo, type: "TASK_ASSIGNED", title: "Task assigned to you",
     message: `You were assigned: ${task.title}`, entityType: "Task", entityId: task._id,
     payload: { taskId: String(task._id), dueDate: task.dueDate },
     dedupeKey: `task-assigned:${task._id}:${task.updatedAt?.getTime() || Date.now()}`
@@ -113,7 +113,7 @@ export async function updateTask(id, input, actor) {
     const target = await assertAssignment(input.assignedTo, actor);
     task.assignedTo = target._id;
   }
-  const links = await validateLinks({ ...input, company: input.company ?? task.company, lead: input.lead ?? task.lead }, actor);
+  const links = await validateLinks({ ...input, company: input.company === undefined ? task.company : input.company, lead: input.lead === undefined ? task.lead : input.lead }, actor);
   Object.assign(task, { ...input, ...links, updatedBy: actor._id });
   await task.save();
   if (String(previousAssignee) !== String(task.assignedTo)) await notifyAssignee(task, actor, previousAssignee);
