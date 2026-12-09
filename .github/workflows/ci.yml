@@ -9,6 +9,16 @@ on:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,6 +32,7 @@ jobs:
         run: npm test
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/marketpulse_ci
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_test
           CLIENT_ORIGIN: http://localhost:5173
           JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
       - name: Build frontend
