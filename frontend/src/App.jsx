@@ -21,6 +21,6 @@ export default function App(){
    <Route path="/companies" element={<CompanyListPage/>}/>
    <Route path="/companies/:id" element={<CompanyDetailsPage/>}/>
   </Route>
-  <Route path="*" element={<Navigate to={user?"/":" /login"} replace/>}/>
+  <Route path="*" element={<Navigate to={user?"/":"/login"} replace/>}/>
  </Routes></>;
 }
