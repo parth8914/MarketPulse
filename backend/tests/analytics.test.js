@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyticsCapabilities, resolveDateRange, zonedMidnightToUtc } from "../src/services/analytics.service.js";
+import { analyticsCapabilities, buildCampaignPerformancePipeline, resolveDateRange, zonedMidnightToUtc } from "../src/services/analytics.service.js";
 import { dashboardQuerySchema } from "../src/validators/analytics.schemas.js";
 
 test("analytics capabilities preserve sales and marketing module boundaries", () => {
@@ -35,4 +35,14 @@ test("date range uses inclusive local end date and exclusive next midnight", () 
   assert.equal(range.startAt.toISOString(), "2026-11-30T18:30:00.000Z");
   assert.equal(range.endExclusive.toISOString(), "2026-12-31T18:30:00.000Z");
   assert.equal(range.endAt.toISOString(), "2026-12-31T18:29:59.999Z");
+});
+
+test("campaign performance aggregation counts conversions from each joined account", () => {
+  const pipeline = buildCampaignPerformancePipeline({
+    startAt: new Date("2026-12-01T00:00:00.000Z"),
+    endExclusive: new Date("2027-01-01T00:00:00.000Z")
+  });
+  const projection = pipeline.find((stage) => stage.$project)?.$project;
+  assert.equal(projection.convertedCompanies.$size.$filter.cond.$ne[0], "$$account.conversionLead");
+  assert.equal(pipeline.at(-1).$limit, 20);
 });
