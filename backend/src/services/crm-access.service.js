@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import Company from "../models/Company.js";
 import { httpError } from "../utils/httpError.js";
@@ -13,6 +14,7 @@ export async function salesScope(user) {
   throw httpError(403, "You do not have permission to access sales records");
 }
 export async function assertCompanyAccess(companyId, user) {
+  if (!mongoose.isValidObjectId(companyId)) throw httpError(400, "Invalid company ID");
   const company = await Company.findOne({ _id: companyId, isArchived: false }).select("_id assignedTo");
   if (!company) throw httpError(400, "Company does not exist or is archived");
   if (user.role === "Admin") return company;
@@ -22,6 +24,7 @@ export async function assertCompanyAccess(companyId, user) {
   return company;
 }
 export async function assertEligibleAssignee(assignedTo, user) {
+  if (!mongoose.isValidObjectId(assignedTo)) throw httpError(400, "Invalid assignee ID");
   const target = await User.findById(assignedTo).select("_id role isActive manager");
   if (!target || !target.isActive || !["Sales Manager", "Sales Representative"].includes(target.role)) {
     throw httpError(400, "Assignee must be an active Sales Manager or Sales Representative");
