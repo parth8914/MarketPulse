@@ -20,8 +20,11 @@ export default function NotificationCenter() {
     refresh();
     const socket = io(API_BASE_URL, { withCredentials: true, transports: ["websocket", "polling"] });
     socket.on("notification:new", (notification) => {
-      setItems((current) => current.some((item) => item._id === notification._id) ? current : [notification, ...current].slice(0, 30));
-      if (!notification.readAt) setUnreadCount((count) => count + 1);
+      setItems((current) => {
+        if (current.some((item) => item._id === notification._id)) return current;
+        if (!notification.readAt) setUnreadCount((count) => count + 1);
+        return [notification, ...current].slice(0, 30);
+      });
     });
     socket.on("connect_error", () => setError("Live updates unavailable. Notification history will still sync."));
     socket.on("connect", refresh);
