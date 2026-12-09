@@ -6,7 +6,7 @@ import LeadForm from "../components/LeadForm.jsx";
 export default function LeadDetailsPage(){
  const {id}=useParams();const navigate=useNavigate();const {user}=useAuth();const [lead,setLead]=useState(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);const [editing,setEditing]=useState(false);const [assignedTo,setAssignedTo]=useState("");const [details,setDetails]=useState("");
  const canAssign=["Admin","Sales Manager"].includes(user?.role);const canArchive=["Admin","Sales Manager"].includes(user?.role);
- async function load(){setLoading(true);try{const r=await apiRequest("/api/leads/"+id);setLead(r.data.lead);setAssignedTo(r.data.lead.assignedTo?._id||"");}catch(e){setError(e.message);}finally{setLoading(false);}}
+ async function load(){setLoading(true);setError("");try{const r=await apiRequest("/api/leads/"+id);setLead(r.data.lead);setAssignedTo(r.data.lead.assignedTo?._id||"");}catch(e){setError(e.message);}finally{setLoading(false);}}
  useEffect(()=>{load();},[id]);
  async function update(payload){await apiRequest("/api/leads/"+id,{method:"PUT",body:JSON.stringify(payload)});setEditing(false);await load();}
  async function assign(e){e.preventDefault();try{await apiRequest("/api/leads/"+id+"/assignment",{method:"PATCH",body:JSON.stringify({assignedTo,details:details||undefined})});setDetails("");await load();}catch(e){setError(e.message);}}
