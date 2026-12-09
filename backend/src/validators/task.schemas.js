@@ -8,7 +8,7 @@ export const taskCreateSchema = z.object({
   dueDate,
   company: objectId.nullable().optional(),
   lead: objectId.nullable().optional()
-}).strict().refine((value) => !value.company || !value.lead || true, "Invalid task links");
+}).strict();
 export const taskUpdateSchema = z.object({
   title: z.string().trim().min(3).max(180).optional(),
   description: z.string().trim().max(3000).optional(),
