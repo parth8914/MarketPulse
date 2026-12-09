@@ -345,3 +345,8 @@ See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md) for
 The backend computes company intent from persisted, validated website activities. The versioned scoring policy defines event weights, a 30-minute repeated-website-visit rule, Low/Medium/High thresholds, and a 100-point cap. Scores are recalculated from the Activity ledger and written using an atomic compare-and-set version so event retries cannot double-count. Company list/detail responses expose the score and explainable breakdown.
 
 See [docs/intent-scoring.md](./docs/intent-scoring.md) for formulas, API behavior, event processing, concurrency, and test coverage.
+
+
+## Phase 7 — Marketing Campaign Management
+
+Phase 7 adds authorized campaign CRUD, server-side audience filtering by industry/location/size/minimum intent, frozen CampaignAccount audience snapshots, unique campaign-company membership, explicit Converted Lead attribution, campaign performance metrics, and React campaign/audience-builder screens. Only Admin and Marketing Manager roles can manage campaigns. See [docs/marketing-campaigns.md](./docs/marketing-campaigns.md) for lifecycle, snapshot semantics, attribution rules, endpoints, and examples.

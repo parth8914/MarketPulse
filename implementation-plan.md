@@ -510,3 +510,13 @@ Phase 5 implements first-party website event ingestion, opaque visitor sessions,
 - Authenticated activity history follows company record scope. Admin and Sales Manager can issue/rotate site keys.
 
 See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md). Verification: `npm test` and `npm run build` from the repository root; MongoDB-backed flows should be exercised against a dedicated disposable test database.
+
+
+## Phase 7 — Marketing Campaign Management (implemented on feature branch)
+
+- Campaign and CampaignAccount models with unique membership and immutable selection-time company snapshots.
+- Admin/Marketing Manager-only APIs, strict validation, date/status lifecycle rules, audience preview and snapshot refresh while Draft.
+- Server-side company eligibility by industry, location, size, and intent threshold; client IDs only narrow the eligible set.
+- Explicit campaign-specific attribution for Converted Leads and performance metrics.
+- React campaign list, creation form, audience builder/preview, detail, performance, and conversion attribution.
+- Documentation: docs/marketing-campaigns.md.
