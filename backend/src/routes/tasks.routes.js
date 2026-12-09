@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import * as controller from "../controllers/tasks.controller.js";
 const router = Router();
 router.use(authenticate);
+router.get("/assignees", asyncHandler(controller.assignees));
 router.get("/", asyncHandler(controller.list));
 router.post("/", requireCsrf, asyncHandler(controller.create));
 router.get("/:id", asyncHandler(controller.get));
