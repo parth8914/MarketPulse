@@ -5,7 +5,7 @@ MarketPulse is an educational B2B sales and marketing intelligence platform. The
 ## Technology
 
 - Frontend: React 18, Vite
-- Backend: Node.js 20+, Express 4
+- Backend: Node.js 22+ (CI uses Node.js 24), Express 4
 - Database: MongoDB, Mongoose
 - Realtime: Socket.IO with cookie-session authentication and per-user notification rooms
 - Configuration validation: Zod
@@ -45,7 +45,7 @@ AI/
 
 ## Prerequisites
 
-- Node.js 20 or newer (npm is included).
+- Node.js 22 or newer (Node.js 24 LTS is used in CI and production images) (npm is included).
 - MongoDB running locally, or a MongoDB connection URI from a hosted deployment.
 - Git.
 
