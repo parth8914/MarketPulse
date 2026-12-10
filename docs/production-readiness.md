@@ -78,7 +78,7 @@ The table describes current service policy, not a claim that every row has an HT
 
 | Severity | Finding | Status / required action |
 |---|---|---|
-| High | No committed npm lockfiles were present in the reviewed repository tree. | Open release blocker. Commit root/backend/frontend lockfiles and use npm ci for deterministic builds. |
+| High | No committed npm lockfiles were present in the reviewed repository tree. | Open release blocker. Commit root/backend/frontend lockfiles and use npm ci for deterministic builds. |\n| Medium | Backend audit still reports two moderate minimatch findings through nodemon's development-tool dependency chain. | No high/critical findings remain; review the compatible patched transitive version and clear these before a strict zero-finding baseline. |
 | High | Default express-rate-limit memory store is per-process. | Before multi-replica deployment, configure a shared store (e.g. Redis) and verify trusted proxy hop count. |
 | High | Socket.IO rooms use the in-memory adapter. | Keep one API replica or add a shared Socket.IO adapter before horizontal scaling. |
 | High | Due-reminder worker starts in each API process. | Keep one scheduler-enabled API replica or add a distributed lease/queue. Notification dedupe limits duplicate records but does not prevent repeated scan work. |
@@ -88,7 +88,7 @@ The table describes current service policy, not a claim that every row has an HT
 | Medium | No password-reset/recovery flow is implemented. | Document support-led recovery or implement a secure one-time-token flow if required by the release. |
 | Medium | No notification outbox/retry worker exists. | Persisted notifications remain recoverable through history; add an outbox/dispatcher if guaranteed low-latency socket delivery is a business requirement. |
 
-No claim is made that a penetration test or external vulnerability assessment has been performed. CI now runs npm audit --audit-level=high against the dependency trees generated during install; results must be green for the exact release commit. Without committed lockfiles, this is not yet a reproducible dependency audit.
+No claim is made that a penetration test or external vulnerability assessment has been performed. On the Phase 10 CI run, root tooling and frontend audits reported zero vulnerabilities; the backend audit reported two moderate findings in the nodemon/minimatch development-tool dependency chain and no high or critical findings. The high-severity audit gate passed for all three package trees. These moderate development-only findings are recorded for follow-up, not silently treated as zero. Without committed lockfiles, this is not yet a reproducible dependency audit.
 
 ## 5. Performance review
 
@@ -103,7 +103,7 @@ No claim is made that a penetration test or external vulnerability assessment ha
 
 | File | Change |
 |---|---|
-| backend/src/routes/auth.routes.js | Added public registration rate limit (5/hour per effective client IP). |
+| backend/src/routes/auth.routes.js | Added public registration rate limit (5/hour per effective client IP). |\n| backend/package.json | Upgraded Mongoose to 9.13.4 and Zod to 4.6.7 to remediate critical MongoDB-driver and high Zod advisories; CI regression tests pass. |\n| frontend/package.json | Upgraded Vite, React Router and Vitest; pinned patched ws 8.23.0 to clear high/critical advisories. |
 | backend/src/config/env.js | Validates exact origins, HTTPS in production, no wildcard, and trusted proxy hop count. |
 | backend/src/app.js | Applies explicit Express trusted-proxy configuration. |
 | backend/src/realtime/socket.js | Requires allowlisted Origin, bounds socket message size, joins server-derived user/session rooms, and disconnects at JWT expiry or revocation. |
@@ -131,11 +131,11 @@ Before routing traffic, verify HTTPS, secure cookie issuance, health checks, log
 
 ## 8. CI and test status
 
-The CI workflow includes MongoDB 7 and runs backend tests, frontend tests, dependency audits, backend syntax checks and a production frontend build. The Phase 10 release branch must pass its own workflow before review. CI success does not replace deployment smoke, browser E2E, load or penetration testing.
+The Phase 10 GitHub Actions run #48474527953 passed: 60 backend tests, 5 frontend tests, zero failures, zero skipped tests, backend syntax checks, root/backend/frontend high-severity audit gates, frontend production build, and both production Docker image builds. The backend audit still reports two moderate dev-tool findings; root and frontend audits reported zero. CI success does not replace deployment smoke, browser E2E, load or penetration testing.
 
 ## 9. Release gate checklist
 
-- [ ] Phase 10 PR checks green on the exact merge commit.
+- [x] Phase 10 PR checks green on the reviewed head commit (run #48474527953); rerun after any further changes or merge.
 - [ ] Commit package lockfiles and switch CI/Docker installs to npm ci.
 - [ ] Resolve all high/critical npm audit findings for the locked dependency graph.
 - [ ] Decide invite-only vs public registration.
@@ -148,4 +148,4 @@ The CI workflow includes MongoDB 7 and runs backend tests, frontend tests, depen
 - [ ] Verify backup and restore, monitoring, alerting and incident response.
 - [ ] Complete security review/penetration test before public customer data is onboarded.
 
-**Final status:** Phase 10 hardening and documentation are prepared for review. The project is staging-ready after CI passes, but not production-release approved until all release gates above are satisfied.
+**Final status:** Phase 10 PR checks pass on the reviewed head: tests, high-severity dependency audits, frontend build, and backend/frontend container builds. The project is ready for controlled staging validation, but not production-release approved until all remaining release gates above are satisfied.
