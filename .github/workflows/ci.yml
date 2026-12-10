@@ -49,6 +49,10 @@ jobs:
           JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
       - name: Build frontend
         run: npm run build
+      - name: Validate production Compose configuration
+        run: |
+          cp .env.production.example .env.production
+          docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet
       - name: Build production containers
         run: |
           docker build -f backend/Dockerfile -t marketpulse-api:ci .
