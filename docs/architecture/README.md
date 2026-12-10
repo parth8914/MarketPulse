@@ -52,3 +52,6 @@ Activity ingestion additionally invokes the intent-scoring service. Relevant bus
 ## Requirements vs implementation
 
 The uploaded project brief defines required capabilities and an initial API list. It does not define a concrete source tree, exact implementation filenames, JWT transport/storage choice, refresh-token strategy, password-reset flow, or production deployment topology. Those details must be selected during implementation and documented from the actual code once it exists.
+
+
+- [Phase 10 — Integration, security and production readiness](../production-readiness.md)
