@@ -7,7 +7,9 @@ import Company from "../src/models/Company.js";
 import Activity from "../src/models/Activity.js";
 import VisitorSession from "../src/models/VisitorSession.js";
 import { createVisitorSession, ingestActivity } from "../src/services/activity.service.js";
-import { recalculateCompanyIntent } from "../src/services/activity-scoring.service.js";\n\nconst activityTestUri = process.env.MONGODB_ACTIVITY_TEST_URI || process.env.MONGODB_TEST_URI;
+import { recalculateCompanyIntent } from "../src/services/activity-scoring.service.js";
+
+const activityTestUri = process.env.MONGODB_ACTIVITY_TEST_URI || process.env.MONGODB_TEST_URI;
 
 test("visitor sessions bind to company and duplicate event delivery is idempotent", { skip: !activityTestUri }, async () => {
   await mongoose.connect(activityTestUri);
