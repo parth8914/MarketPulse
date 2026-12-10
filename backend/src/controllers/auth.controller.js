@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { register, login, revokeSession, updatePassword } from "../services/auth.service.js";
 import { env } from "../config/env.js";
-import { httpError } from "../utils/httpError.js";
+import { httpError } from "../utils/httpError.js";\nimport { disconnectSessionSockets, disconnectUserSockets } from "../realtime/socket.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -43,7 +43,7 @@ export async function loginController(req, res) {
 }
 
 export async function logoutController(req, res) {
-  await revokeSession(req.auth.jti);
+  await revokeSession(req.auth.jti);\n  disconnectSessionSockets(req.auth.jti);
   res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: "/" });
   res.status(200).json({ success: true, message: "Logged out successfully" });
 }
@@ -63,7 +63,7 @@ export async function updateProfileController(req, res) {
 export async function changePasswordController(req, res) {
   const { currentPassword, newPassword } = parse(passwordSchema, req.body);
   if (currentPassword === newPassword) throw httpError(400, "New password must be different");
-  await updatePassword(req.user, currentPassword, newPassword);
+  await updatePassword(req.user, currentPassword, newPassword);\n  disconnectUserSockets(req.user._id);
   res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: "/" });
   res.json({ success: true, message: "Password changed. Please log in again on all devices." });
 }
