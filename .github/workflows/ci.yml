@@ -38,7 +38,8 @@ jobs:
         run: npm test
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/marketpulse_ci
-          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_crm_test\n          MONGODB_ACTIVITY_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_activity_test
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_crm_test
+          MONGODB_ACTIVITY_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_activity_test
           MONGODB_TASKS_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_tasks_test
           MONGODB_RELEASE_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_release_test
           CLIENT_ORIGIN: http://localhost:5173
