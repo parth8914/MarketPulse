@@ -78,7 +78,8 @@ The table describes current service policy, not a claim that every row has an HT
 
 | Severity | Finding | Status / required action |
 |---|---|---|
-| High | No committed npm lockfiles were present in the reviewed repository tree. | Open release blocker. Commit root/backend/frontend lockfiles and use npm ci for deterministic builds. |\n| Medium | Backend audit still reports two moderate minimatch findings through nodemon's development-tool dependency chain. | No high/critical findings remain; review the compatible patched transitive version and clear these before a strict zero-finding baseline. |
+| High | No committed npm lockfiles were present in the reviewed repository tree. | Open release blocker. Commit root/backend/frontend lockfiles and use npm ci for deterministic builds. |
+| Medium | Backend audit still reports two moderate minimatch findings through nodemon's development-tool dependency chain. | No high/critical findings remain; review the compatible patched transitive version and clear these before a strict zero-finding baseline. |
 | High | Default express-rate-limit memory store is per-process. | Before multi-replica deployment, configure a shared store (e.g. Redis) and verify trusted proxy hop count. |
 | High | Socket.IO rooms use the in-memory adapter. | Keep one API replica or add a shared Socket.IO adapter before horizontal scaling. |
 | High | Due-reminder worker starts in each API process. | Keep one scheduler-enabled API replica or add a distributed lease/queue. Notification dedupe limits duplicate records but does not prevent repeated scan work. |
@@ -103,7 +104,9 @@ No claim is made that a penetration test or external vulnerability assessment ha
 
 | File | Change |
 |---|---|
-| backend/src/routes/auth.routes.js | Added public registration rate limit (5/hour per effective client IP). |\n| backend/package.json | Upgraded Mongoose to 9.13.4 and Zod to 4.6.7 to remediate critical MongoDB-driver and high Zod advisories; CI regression tests pass. |\n| frontend/package.json | Upgraded Vite, React Router and Vitest; pinned patched ws 8.23.0 to clear high/critical advisories. |
+| backend/src/routes/auth.routes.js | Added public registration rate limit (5/hour per effective client IP). |
+| backend/package.json | Upgraded Mongoose to 9.13.4 and Zod to 4.6.7 to remediate critical MongoDB-driver and high Zod advisories; CI regression tests pass. |
+| frontend/package.json | Upgraded Vite, React Router and Vitest; pinned patched ws 8.23.0 to clear high/critical advisories. |
 | backend/src/config/env.js | Validates exact origins, HTTPS in production, no wildcard, and trusted proxy hop count. |
 | backend/src/app.js | Applies explicit Express trusted-proxy configuration. |
 | backend/src/realtime/socket.js | Requires allowlisted Origin, bounds socket message size, joins server-derived user/session rooms, and disconnects at JWT expiry or revocation. |
