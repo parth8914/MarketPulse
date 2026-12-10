@@ -30,7 +30,7 @@ jobs:
         run: npm run install:all
       - name: Audit backend and frontend dependencies
         run: |
-          npm audit --audit-level=high --prefix backend
+          npm audit --audit-level=high\n          npm audit --audit-level=high --prefix backend
           npm audit --audit-level=high --prefix frontend
       - name: Check backend syntax
         run: npm run check --prefix backend
