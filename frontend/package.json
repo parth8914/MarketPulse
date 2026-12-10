@@ -26,6 +26,6 @@
     "@testing-library/react": "^16.1.0"
   },
   "overrides": {
-    "ws": "8.22.3"
+    "ws": "8.23.0"
   }
 }
