@@ -22,7 +22,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.9.5",
+    "mongoose": "^9.13.4",
     "socket.io": "^4.8.1",
     "morgan": "^1.10.0",
     "zod": "^4.6.7"
@@ -30,8 +30,5 @@
   "devDependencies": {
     "nodemon": "^3.1.9",
     "supertest": "^7.0.0"
-  },
-  "overrides": {
-    "mongodb": "6.22.0"
   }
 }
