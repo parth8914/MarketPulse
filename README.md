@@ -1,11 +1,11 @@
 # MarketPulse
 
-MarketPulse is an educational B2B sales and marketing intelligence platform. The repository contains the Phase 1 foundation, Phase 2 authentication/authorization, Phase 3 company/account management, Phase 4 contact/lead management, Phase 5 website activity tracking, and Phase 6 buying-intent scoring, Phase 7 marketing campaign management, and Phase 8 analytics dashboard, and Phase 9 task management and persistent real-time notifications.
+MarketPulse is an educational B2B sales and marketing intelligence platform. The integrated application includes authentication/authorization, company and contact/lead management, website activity tracking, buying-intent scoring, marketing campaigns, analytics, and task management with persistent real-time notifications. Phase 10 adds integration/security hardening, CI checks, and a sample container deployment.
 
 ## Technology
 
 - Frontend: React 18, Vite
-- Backend: Node.js 20+, Express 4
+- Backend: Node.js 22+ (CI uses Node.js 24), Express 4
 - Database: MongoDB, Mongoose
 - Realtime: Socket.IO with cookie-session authentication and per-user notification rooms
 - Configuration validation: Zod
@@ -45,7 +45,7 @@ AI/
 
 ## Prerequisites
 
-- Node.js 20 or newer (npm is included).
+- Node.js 22 or newer (Node.js 24 LTS is used in CI and production images) (npm is included).
 - MongoDB running locally, or a MongoDB connection URI from a hosted deployment.
 - Git.
 
@@ -356,3 +356,28 @@ Phase 7 adds authorized campaign CRUD, server-side audience filtering by industr
 ## Phase 8 — Analytics Dashboard
 
 Phase 8 adds a database-driven analytics dashboard with MongoDB aggregation pipelines for lead status, monthly lead generation, companies by industry, high-intent companies, campaign performance, and sales representative performance. KPI formulas, role/team visibility, timezone-aware date filtering, query limits, and index strategy are documented in [docs/analytics-dashboard.md](./docs/analytics-dashboard.md).
+
+
+## Phase 10 — Integration and production readiness
+
+The current release review, four-role authorization matrix, security findings, known limitations, and release gates are maintained in [docs/production-readiness.md](./docs/production-readiness.md).
+
+### Production container example
+
+The repository includes backend/Dockerfile, frontend/Dockerfile, deploy/nginx.conf, docker-compose.production.yml, and .dockerignore. The example exposes only the web reverse proxy; the API and MongoDB remain on the private Docker network. Terminate TLS at a trusted ingress/load balancer and set CLIENT_ORIGIN to the exact public HTTPS origin.
+
+Copy .env.production.example to a private .env.production file and replace every placeholder. Create the file with MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD, MONGODB_URI, CLIENT_ORIGIN, and a randomly generated JWT_SECRET (at least 32 characters). The MongoDB URI must URL-encode credentials and use authSource=admin. Do not commit .env.production.
+
+Validate and start the stack:
+
+    docker compose --env-file .env.production -f docker-compose.production.yml config
+    docker compose --env-file .env.production -f docker-compose.production.yml build
+    docker compose --env-file .env.production -f docker-compose.production.yml up -d
+
+### Production caveats
+
+- CI now audits backend/frontend dependencies and runs MongoDB-backed role and API security tests.
+- The repository currently has no committed package lockfiles; add them and use npm ci before a reproducible production release.
+- Use one API replica until a shared rate-limit store, Socket.IO adapter, and distributed due-reminder scheduler are configured.
+- Run the complete browser workflow, HTTPS deployment smoke tests, load/soak tests, and backup/restore verification before onboarding production users.
+- Phase 10 CI passed on the reviewed PR head (60 backend tests, 5 frontend tests, high-severity dependency audit gates, frontend build, and both container builds). Backend audit retains two moderate development-tool findings; no high/critical findings remain. This is not a claim of a completed penetration test or production deployment. See the release gate checklist in the production readiness report.

@@ -1,6 +1,6 @@
 # MarketPulse — Implementation Plan
 
-> Status: Phases 1–9 implemented; final Phase 9 CI verification is in progress.  
+> Status: Phases 1–9 integrated on main; Phase 10 hardening PR checks pass and review is pending.  
 > Source of truth: [architecture.md](./architecture.md)  
 > Repository state at plan creation: initial documentation only; subsequent implementation status is recorded by phase below.  
 > Scope: Build the educational B2B sales and marketing intelligence platform described in the architecture. Implemented phase status is recorded in the phase sections and architecture.md.
@@ -542,3 +542,22 @@ See [docs/website-activity-tracking.md](./docs/website-activity-tracking.md). Ve
 - Socket.IO authenticates the existing HttpOnly JWT cookie and persisted session, then joins only the server-derived per-user room.
 - React TaskListPage and NotificationCenter load history over HTTP and receive live notification events; reconnect refreshes history.
 - Documentation: [docs/tasks-notifications.md](./docs/tasks-notifications.md) and [docs/architecture/08-task-management-notifications.md](./docs/architecture/08-task-management-notifications.md).
+
+
+## Phase 10 — Integration, Security and Production Release (in review)
+
+- Added four-role MongoDB-backed integration coverage across company, lead, task, campaign, analytics capability and notification boundaries.
+- Added API security tests for unauthenticated module routes, CORS allow/deny behavior, Helmet headers, CSRF validation and trusted-proxy configuration.
+- Added public registration rate limiting, exact HTTPS production-origin validation, explicit trusted proxy hops, and Socket.IO disconnect behavior on logout/password change/expiry.
+- Added same-origin API/socket proxy support and sample Dockerfiles, Nginx configuration and production Compose topology.
+- Added dependency audit and backend syntax checks to CI; the CI job uses a MongoDB 7 service and separate integration-test databases.
+- Updated architecture and README to describe the actual cookie/session, role-scope, task-overdue, notification and deployment behavior.
+
+Release gates still open:
+- Commit package lockfiles and use npm ci for deterministic builds.
+- Confirm npm audit is clean for the exact locked dependency graph.
+- Configure shared rate-limit storage, Socket.IO adapter and a distributed due-reminder scheduler before horizontal scaling.
+- Run a complete browser-driven end-to-end journey, production HTTPS smoke test, load/soak test, and backup/restore drill.
+- Complete an external security review/penetration test before onboarding production customer data.
+
+See docs/production-readiness.md. Phase 10 is not considered production-release approved until all release gates are satisfied.

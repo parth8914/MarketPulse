@@ -21,20 +21,39 @@ jobs:
           --health-retries 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
+      - name: Install root tooling dependencies
+        run: npm install
       - name: Install backend and frontend dependencies
         run: npm run install:all
+      - name: Audit root, backend and frontend dependencies
+        run: |
+          npm audit --audit-level=high
+          npm audit --audit-level=high --prefix backend
+          npm audit --audit-level=high --prefix frontend
+      - name: Check backend syntax
+        run: npm run check --prefix backend
       - name: Run backend and frontend tests
         run: npm test
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/marketpulse_ci
           MONGODB_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_crm_test
+          MONGODB_ACTIVITY_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_activity_test
           MONGODB_TASKS_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_tasks_test
+          MONGODB_RELEASE_TEST_URI: mongodb://127.0.0.1:27017/marketpulse_release_test
           CLIENT_ORIGIN: http://localhost:5173
           JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
       - name: Build frontend
         run: npm run build
+      - name: Validate production Compose configuration
+        run: |
+          cp .env.production.example .env.production
+          docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet
+      - name: Build production containers
+        run: |
+          docker build -f backend/Dockerfile -t marketpulse-api:ci .
+          docker build -f frontend/Dockerfile -t marketpulse-web:ci .
