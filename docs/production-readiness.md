@@ -114,7 +114,7 @@ No claim is made that a penetration test or external vulnerability assessment ha
 
 ## 7. Production deployment configuration
 
-The repository now includes backend/Dockerfile, frontend/Dockerfile, deploy/nginx.conf, docker-compose.production.yml and .dockerignore.
+CI and production images now use maintained Node.js 24 runtimes. The repository now includes backend/Dockerfile, frontend/Dockerfile, deploy/nginx.conf, docker-compose.production.yml and .dockerignore.
 
 The example uses a same-origin reverse proxy: the browser calls /api and /socket.io on the web origin; Nginx forwards to the private API container. MongoDB and the API are not published to the host. TLS must terminate at a trusted ingress/load balancer in front of the web container. Set CLIENT_ORIGIN to the exact public HTTPS origin and TRUST_PROXY_HOPS to the actual trusted proxy chain.
 
