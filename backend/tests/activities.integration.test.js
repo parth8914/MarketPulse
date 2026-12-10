@@ -11,6 +11,7 @@ import { recalculateCompanyIntent } from "../src/services/activity-scoring.servi
 
 test("visitor sessions bind to company and duplicate event delivery is idempotent", { skip: !process.env.MONGODB_TEST_URI }, async () => {
   await mongoose.connect(process.env.MONGODB_TEST_URI);
+  await Activity.createIndexes();
   const suffix = crypto.randomBytes(5).toString("hex");
   let user, company;
   try {

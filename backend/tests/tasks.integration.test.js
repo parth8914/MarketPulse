@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-const uri = process.env.MONGODB_TEST_URI;
+const uri = process.env.MONGODB_TASKS_TEST_URI || process.env.MONGODB_TEST_URI;
 test("task assignment persists notifications and notification history is recipient-only", { skip: !uri }, async () => {
   const mongoose = (await import("mongoose")).default;
   const { connectDatabase, disconnectDatabase } = await import("../src/config/database.js");
@@ -12,6 +12,7 @@ test("task assignment persists notifications and notification history is recipie
   await connectDatabase(uri);
   try {
     await mongoose.connection.dropDatabase();
+    await Notification.createIndexes();
     const admin = await User.create({ name: "Task Admin", email: "task-admin@test.local", passwordHash: "not-used", role: "Admin" });
     const manager = await User.create({ name: "Task Manager", email: "task-manager@test.local", passwordHash: "not-used", role: "Sales Manager" });
     const assignee = await User.create({ name: "Task Rep", email: "task-rep@test.local", passwordHash: "not-used", role: "Sales Representative", manager: manager._id });

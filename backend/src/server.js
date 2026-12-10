@@ -4,6 +4,8 @@ import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { createApp } from "./app.js";
 import { initializeSocketServer, closeSocketServer } from "./realtime/socket.js";
 import { runDueTaskReminders } from "./services/task.service.js";
+import Notification from "./models/Notification.js";
+import Activity from "./models/Activity.js";
 
 const app = createApp({ allowedOrigins: env.allowedOrigins });
 const server = http.createServer(app);
@@ -41,6 +43,8 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 try {
   await connectDatabase(env.MONGODB_URI);
+  // Ensure the unique dedupe index exists before accepting notification-producing traffic.
+  await Promise.all([Notification.createIndexes(), Activity.createIndexes()]);
   await runDueTaskReminders().catch((error) => console.error("Initial task reminder scan failed:", error));
   reminderTimer = setInterval(() => runDueTaskReminders().catch((error) => console.error("Task reminder scan failed:", error)), 5 * 60 * 1000);
   reminderTimer.unref();
