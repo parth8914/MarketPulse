@@ -121,7 +121,7 @@ CI and production images now use maintained Node.js 24 runtimes. The repository 
 
 The example uses a same-origin reverse proxy: the browser calls /api and /socket.io on the web origin; Nginx forwards to the private API container. MongoDB and the API are not published to the host. TLS must terminate at a trusted ingress/load balancer in front of the web container. Set CLIENT_ORIGIN to the exact public HTTPS origin and TRUST_PROXY_HOPS to the actual trusted proxy chain.
 
-Create a private .env.production from the required variables. Use a long randomly generated JWT secret, unique MongoDB credentials, and a MongoDB URI with URL-encoded credentials and authSource=admin. Never commit this file. The sample compose file is a starting point, not a validated deployment to a specific cloud provider.
+Copy .env.production.example to a private .env.production file and replace every placeholder. Use a long randomly generated JWT secret, unique MongoDB credentials, and a MongoDB URI with URL-encoded credentials and authSource=admin. Never commit this file. The sample compose file is a starting point, not a validated deployment to a specific cloud provider.
 
 Deployment commands:
 
