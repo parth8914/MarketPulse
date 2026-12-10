@@ -1,6 +1,6 @@
 # MarketPulse — System Architecture
 
-**Implementation status:** Phases 1–8 have been implemented on feature branches. Implemented behavior and deviations are documented below and in docs/.
+**Implementation status:** Phases 1–9 are integrated on main. Phase 10 production-readiness hardening is under review. Implemented behavior and known limitations are documented below and in docs/.
 
 ## 1. Project overview
 
@@ -269,7 +269,7 @@ The implementation must decide whether campaign membership is a fixed snapshot o
 
 **Main components:** TaskListPage, TaskForm, task status controls, NotificationCenter, Socket.IO client/server; Task and Notification models; task/notification routes, controllers, and services.
 
-**Task fields:** Title/description, assignee, optional company and lead references, due date, status, timestamps, completion metadata. Status values: Pending, In Progress, Completed, Overdue.
+**Task fields:** Title/description, assignee, optional company and lead references, due date, status, timestamps, completion metadata. Stored status values: Pending, In Progress, Completed, Cancelled. Overdue is derived at read time when dueDate is in the past and the task is not Completed or Cancelled.
 
 **Notification triggers:**
 1. A high-intent company is identified.
@@ -539,3 +539,24 @@ This document is based on the supplied **MarketPulse — AI-Powered B2B Sales & 
 - Admin receives global sales and marketing analytics; Sales Managers receive team-scoped sales/company analytics; Sales Representatives receive their own assigned records; Marketing Managers receive global company/intent/campaign analytics but no sales pipeline data.
 - Date filters are local calendar dates interpreted in an IANA timezone and converted to UTC boundaries; the end date is inclusive. Lead cohorts are capped at 731 calendar days.
 - Aggregations have a 5-second max execution time, bounded chart result sets, and supporting compound indexes.
+
+
+## 12. Implemented Phase 9 decisions — Tasks and Notifications
+
+- Task status is stored as Pending, In Progress, Completed, or Cancelled. Overdue is a derived response field, not a persisted status.
+- Task assignment is validated against active users and role/team scope. Linked leads and companies must be active and within the actor's CRM scope; linked lead/company references must agree.
+- Admins can assign to any active user; Sales Managers can assign to themselves/direct reports; other roles can assign only to themselves.
+- Notifications are persisted before Socket.IO emission and have a unique dedupeKey. History and read-state APIs always filter by the authenticated recipient.
+- Socket.IO authenticates the same cookie JWT and persisted AuthSession, derives user/session rooms server-side, and has no client-controlled room subscription.
+- Due-soon reminders are scanned every five minutes for tasks due within 24 hours. The worker is process-local; production multi-replica deployments need a distributed scheduler/lease.
+- Offline notification history is recovered over HTTP after reconnect. There is no durable socket outbox; MongoDB history remains authoritative.
+
+## 13. Implemented Phase 10 hardening and operational decisions
+
+- Authentication uses HttpOnly JWT cookies, server-side AuthSession revocation, and CSRF checks for authenticated mutations. Logout/password rotation disconnects relevant live sockets; sockets also disconnect at JWT expiry.
+- CORS uses exact configured origins. Production CLIENT_ORIGIN values must be HTTPS. Socket.IO requires an allowlisted Origin.
+- TRUST_PROXY_HOPS configures Express trusted proxy behavior for IP rate limiting; configure only the actual trusted hop count.
+- Public registration defaults new users to Sales Representative and is rate limited. Admin role changes are supported; direct-report User.manager setup remains a trusted operator task.
+- Same-origin production routing is supported by the frontend API client and the sample Nginx proxy. MongoDB/API containers are private in the provided compose example.
+- Current limitations: no committed package lockfiles; default in-memory rate limiter and Socket.IO adapter are single-process; due-reminder scheduler is process-local; no password-reset flow, browser E2E suite, load/soak test, or penetration test is included.
+- See docs/production-readiness.md for the release review, role matrix, residual risks and release gates.
