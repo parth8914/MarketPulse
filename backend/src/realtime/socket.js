@@ -30,7 +30,7 @@ export async function authenticateSocket(socket) {
   if (!session) throw new Error("Session expired or revoked");
   const user = await User.findOne({ _id: claims.sub, isActive: true }).select("_id role").lean();
   if (!user) throw new Error("Account is unavailable");
-  return user;
+  return { user, jti: claims.jti, expiresAt: claims.exp * 1000 };
 }
 
 export function initializeSocketServer(httpServer, { allowedOrigins = [] } = {}) {
@@ -57,6 +57,12 @@ export function initializeSocketServer(httpServer, { allowedOrigins = [] } = {})
   });
   ioInstance = io;
   return io;
+}
+export function disconnectSessionSockets(jti) {
+  if (ioInstance && jti) ioInstance.in(`session:${jti}`).disconnectSockets(true);
+}
+export function disconnectUserSockets(userId) {
+  if (ioInstance && userId) ioInstance.in(`user:${userId}`).disconnectSockets(true);
 }
 export function getSocketServer() { return ioInstance; }
 export function closeSocketServer() { if (ioInstance) { ioInstance.disconnectSockets(true); ioInstance.engine.close(); ioInstance = null; } }
