@@ -23,7 +23,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
-      TRUST_PROXY_HOPS: 1
+      TRUST_PROXY_HOPS: 2
       MONGODB_URI: ${MONGODB_URI:?Set authenticated MongoDB URI in .env.production}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:?Set exact HTTPS app origin in .env.production}
       JWT_SECRET: ${JWT_SECRET:?Set a generated JWT secret in .env.production}
