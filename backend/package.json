@@ -11,7 +11,7 @@
     "promote-admin": "node scripts/promote-admin.js"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
