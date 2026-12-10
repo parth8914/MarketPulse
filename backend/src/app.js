@@ -15,7 +15,7 @@ import analyticsRoutes from "./routes/analytics.routes.js";
 import taskRoutes from "./routes/tasks.routes.js";
 import notificationRoutes from "./routes/notifications.routes.js";
 import { notFoundHandler } from "./middleware/notFound.js";
-import { errorHandler } from "./middleware/errorHandler.js";
+import { errorHandler } from "./middleware/errorHandler.js";\nimport { env } from "./config/env.js";
 export function createApp({allowedOrigins=[]}={}) {
  const app=express();app.disable("x-powered-by");app.use(helmet());
  const appCors=cors({origin(origin,callback){if(!origin||allowedOrigins.includes(origin))return callback(null,true);return callback(Object.assign(new Error("Origin is not allowed by CORS"),{statusCode:403}));},methods:["GET","POST","PUT","PATCH","DELETE","OPTIONS"],allowedHeaders:["Content-Type","Accept","X-CSRF-Token"],credentials:true});
