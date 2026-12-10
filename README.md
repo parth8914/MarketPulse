@@ -366,7 +366,7 @@ The current release review, four-role authorization matrix, security findings, k
 
 The repository includes backend/Dockerfile, frontend/Dockerfile, deploy/nginx.conf, docker-compose.production.yml, and .dockerignore. The example exposes only the web reverse proxy; the API and MongoDB remain on the private Docker network. Terminate TLS at a trusted ingress/load balancer and set CLIENT_ORIGIN to the exact public HTTPS origin.
 
-Create a private .env.production file with MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD, MONGODB_URI, CLIENT_ORIGIN, and a randomly generated JWT_SECRET (at least 32 characters). The MongoDB URI must URL-encode credentials and use authSource=admin. Do not commit .env.production.
+Copy .env.production.example to a private .env.production file and replace every placeholder. Create the file with MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD, MONGODB_URI, CLIENT_ORIGIN, and a randomly generated JWT_SECRET (at least 32 characters). The MongoDB URI must URL-encode credentials and use authSource=admin. Do not commit .env.production.
 
 Validate and start the stack:
 
