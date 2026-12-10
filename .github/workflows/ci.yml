@@ -28,6 +28,12 @@ jobs:
           node-version: 20
       - name: Install backend and frontend dependencies
         run: npm run install:all
+      - name: Audit backend and frontend dependencies
+        run: |
+          npm audit --audit-level=high --prefix backend
+          npm audit --audit-level=high --prefix frontend
+      - name: Check backend syntax
+        run: npm run check --prefix backend
       - name: Run backend and frontend tests
         run: npm test
         env:
@@ -39,3 +45,7 @@ jobs:
           JWT_SECRET: ci-only-secret-not-used-for-real-authentication-0123456789abcdef
       - name: Build frontend
         run: npm run build
+      - name: Build production containers
+        run: |
+          docker build -f backend/Dockerfile -t marketpulse-api:ci .
+          docker build -f frontend/Dockerfile -t marketpulse-web:ci .
