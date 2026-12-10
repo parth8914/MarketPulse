@@ -380,4 +380,4 @@ Validate and start the stack:
 - The repository currently has no committed package lockfiles; add them and use npm ci before a reproducible production release.
 - Use one API replica until a shared rate-limit store, Socket.IO adapter, and distributed due-reminder scheduler are configured.
 - Run the complete browser workflow, HTTPS deployment smoke tests, load/soak tests, and backup/restore verification before onboarding production users.
-- Phase 10 is not a claim of a completed penetration test or production deployment. See the release gate checklist in the production readiness report.
+- Phase 10 CI passed on the reviewed PR head (60 backend tests, 5 frontend tests, high-severity dependency audit gates, frontend build, and both container builds). Backend audit retains two moderate development-tool findings; no high/critical findings remain. This is not a claim of a completed penetration test or production deployment. See the release gate checklist in the production readiness report.
