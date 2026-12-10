@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest } from "../services/api.js";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 export default function NotificationCenter() {
   const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -21,7 +21,7 @@ export default function NotificationCenter() {
   }, []);
   useEffect(() => {
     refresh();
-    const socket = io(API_BASE_URL, { withCredentials: true, transports: ["websocket", "polling"] });
+    const socket = io(API_BASE_URL || window.location.origin, { withCredentials: true, transports: ["websocket", "polling"] });
     socket.on("notification:new", (notification) => {
       if (seenIds.current.has(notification._id)) return;
       seenIds.current.add(notification._id);
