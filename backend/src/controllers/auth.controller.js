@@ -24,7 +24,7 @@ function parse(schema, data) {
   return result.data;
 }
 function cookieOptions() {
-  return { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: env.JWT_TTL_SECONDS * 1000 };
+  return { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "none", path: "/", maxAge: env.JWT_TTL_SECONDS * 1000 };
 }
 
 export async function registerController(req, res) {
@@ -39,7 +39,7 @@ export async function loginController(req, res) {
 export async function logoutController(req, res) {
   await revokeSession(req.auth.jti);
   disconnectSessionSockets(req.auth.jti);
-  res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+  res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "none", path: "/" });
   res.status(200).json({ success: true, message: "Logged out successfully" });
 }
 export async function meController(req, res) {
@@ -56,6 +56,6 @@ export async function changePasswordController(req, res) {
   if (currentPassword === newPassword) throw httpError(400, "New password must be different");
   await updatePassword(req.user, currentPassword, newPassword);
   disconnectUserSockets(req.user._id);
-  res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+  res.clearCookie(env.AUTH_COOKIE_NAME, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "none", path: "/" });
   res.json({ success: true, message: "Password changed. Please log in again on all devices." });
 }

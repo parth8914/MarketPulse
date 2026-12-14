@@ -42,13 +42,6 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 try {
-  console.info("MongoDB URI diagnostic:", {
-  present: Boolean(env.MONGODB_URI),
-  startsWithMongoDB: env.MONGODB_URI?.startsWith("mongodb://"),
-  startsWithMongoDBSRV: env.MONGODB_URI?.startsWith("mongodb+srv://"),
-  length: env.MONGODB_URI?.length
-});
-
   await connectDatabase(env.MONGODB_URI);
   // Ensure the unique dedupe index exists before accepting notification-producing traffic.
   await Promise.all([Notification.createIndexes(), Activity.createIndexes()]);
